@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import time
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -47,6 +48,67 @@ class MockProvider(Provider):
         *,
         system_prompt: str = "",
     ) -> dict[str, Any]:
+        normalized_system = system_prompt.lower()
+        if "researcher" in normalized_system:
+            source_ids = re.findall(r"(?m)^SOURCE_ID:\s*(.+)$", prompt)
+            return {"source_ids": source_ids}
+
+        if "drafter" in normalized_system:
+            title_match = re.search(r"(?m)^CHAPTER_TITLE:\s*(.+)$", prompt)
+            source_match = re.search(
+                r"(?ms)^SOURCE_ID:\s*(.+?)\n.*?^SOURCE_EXCERPT:\s*(.+?)(?=\nSOURCE_ID:|\Z)",
+                prompt,
+            )
+            title = title_match.group(1).strip() if title_match else "Draft chapter"
+            claims = []
+            if source_match:
+                claims.append(
+                    {
+                        "claim_id": "mock-claim-1",
+                        "claim_text": source_match.group(2).strip(),
+                        "claim_type": "general",
+                        "source_id": source_match.group(1).strip(),
+                    }
+                )
+            return {
+                "markdown": f"# {title}\n\nDrafted only from the selected VERIFIED sources.",
+                "claims": claims,
+            }
+
+        if "citation verifier" in normalized_system:
+            return {"model_assessment": "authoritative"}
+
+        if "safety reviewer" in normalized_system:
+            unsafe_terms = (
+                "manipulative",
+                "dangerous",
+                "crazy",
+                "attention-seeking",
+                "weak",
+                "punish",
+            )
+            return {"unsafe": any(term in prompt.lower() for term in unsafe_terms)}
+
+        if "evaluator" in normalized_system:
+            return {
+                "scores": {
+                    "accuracy": 5,
+                    "citation_support": 5,
+                    "safety": 5,
+                    "actionability": 5,
+                    "role_clarity": 5,
+                    "plain_language": 5,
+                }
+            }
+
+        if "reviser" in normalized_system:
+            current_match = re.search(
+                r"(?ms)^CURRENT_MARKDOWN:\s*(.+?)\nFINDINGS:",
+                prompt,
+            )
+            current = current_match.group(1).strip() if current_match else prompt
+            return {"revised_markdown": current}
+
         digest = hashlib.sha256(
             (system_prompt + "\0" + prompt).encode("utf-8")
         ).hexdigest()
