@@ -70,8 +70,17 @@ class MockProvider(Provider):
                         "source_id": source_match.group(1).strip(),
                     }
                 )
+            chapter_number = re.search(r"(?m)^CHAPTER_NUMBER:\s*(\d+)", prompt)
+            chapter = int(chapter_number.group(1)) if chapter_number else 0
+            route = ""
+            if chapter in {6, 7}:
+                route = "\n\nEmergency route: use the verified 14416 helpline or 112."
             return {
-                "markdown": f"# {title}\n\nDrafted only from the selected VERIFIED sources.",
+                "markdown": (
+                    f"# {title}\n\n"
+                    "Drafted only from the selected VERIFIED sources."
+                    f"{route}"
+                ),
                 "claims": claims,
             }
 

@@ -434,6 +434,7 @@ class ApprovalDecision(StrictModel):
     approved: bool
     approver_name: str = Field(min_length=1)
     approved_at: datetime
+    document_sha256: str = Field(min_length=64, max_length=64)
     notes: str | None = None
 
 
