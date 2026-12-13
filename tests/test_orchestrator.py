@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -6,6 +7,7 @@ from mental_wellness_sop.models import WorkflowStep
 from mental_wellness_sop.orchestrator import (
     ApprovalRequiredError,
     Orchestrator,
+    PipelineBlockedError,
 )
 from mental_wellness_sop.providers import MockProvider
 
@@ -41,6 +43,14 @@ def test_full_mock_run_and_approval_export(tmp_path: Path) -> None:
 
     assert output.is_file()
     assert (tmp_path / "output" / "export_manifest.json").is_file()
+    citation_table = (
+        tmp_path / "output" / "citation_table.json"
+    ).read_text(encoding="utf-8")
+    assert '"verification_status": "verified"' in citation_table
+    audit_log = (
+        tmp_path / "output" / "run_audit.json"
+    ).read_text(encoding="utf-8")
+    assert '"step": "export"' in audit_log
 
 
 def test_resume_after_interruption(tmp_path: Path) -> None:
@@ -119,3 +129,77 @@ def test_no_verified_support_marks_gap_and_blocks(tmp_path: Path) -> None:
     assert state.current_step is WorkflowStep.DRAFT
     assert all(status.value == "blocked" for status in state.chapter_statuses.values())
     assert all("UNVERIFIED GAP" in chapter.markdown for chapter in document.chapters)
+    with pytest.raises(PipelineBlockedError, match="No VERIFIED source support"):
+        orchestrator.export(
+            run_id="gap-run",
+            out=tmp_path / "blocked-output",
+        )
+
+
+def test_missing_chapter_blocks_export(tmp_path: Path) -> None:
+    orchestrator = _orchestrator(tmp_path)
+    orchestrator.run(
+        run_id="missing-chapter",
+        scenario_id="synthetic-exam-stress",
+    )
+    document_path = tmp_path / "runs" / "missing-chapter" / "document.json"
+    document = json.loads(document_path.read_text(encoding="utf-8"))
+    document["chapters"] = [
+        chapter for chapter in document["chapters"] if chapter["chapter"] != 6
+    ]
+    document_path.write_text(
+        json.dumps(document),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(PipelineBlockedError, match="Chapter missing"):
+        orchestrator.export(
+            run_id="missing-chapter",
+            out=tmp_path / "blocked-output",
+        )
+
+
+def test_unsupported_claim_blocks_export_even_when_status_is_passed(
+    tmp_path: Path,
+) -> None:
+    orchestrator = _orchestrator(tmp_path)
+    orchestrator.run(
+        run_id="unsupported-run",
+        scenario_id="synthetic-exam-stress",
+    )
+    citation_path = tmp_path / "runs" / "unsupported-run" / "citation_results.json"
+    citation = json.loads(citation_path.read_text(encoding="utf-8"))
+    citation["1"]["unsupported_claim_ids"] = ["claim-1-1"]
+    citation_path.write_text(
+        json.dumps(citation),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(PipelineBlockedError, match="Unsupported claims"):
+        orchestrator.export(
+            run_id="unsupported-run",
+            out=tmp_path / "blocked-output",
+        )
+
+
+def test_safety_score_below_five_blocks_export(tmp_path: Path) -> None:
+    orchestrator = _orchestrator(tmp_path)
+    orchestrator.run(
+        run_id="unsafe-score-run",
+        scenario_id="synthetic-exam-stress",
+    )
+    evaluation_path = tmp_path / "runs" / "unsafe-score-run" / "evaluations.json"
+    evaluations = json.loads(
+        evaluation_path.read_text(encoding="utf-8")
+    )
+    evaluations["1"]["scores"]["safety"] = 4
+    evaluation_path.write_text(
+        json.dumps(evaluations),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(PipelineBlockedError, match="Safety score 4"):
+        orchestrator.export(
+            run_id="unsafe-score-run",
+            out=tmp_path / "blocked-output",
+        )

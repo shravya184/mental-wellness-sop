@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import shutil
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -23,10 +21,8 @@ from .models import (
     ChapterDraft,
     ChapterNumber,
     PipelineStatus,
-    RevisionResult,
     RunState,
     SOPDocument,
-    SourceRegistry,
     StepState,
     WorkflowStep,
     utc_now,
@@ -162,6 +158,7 @@ class Orchestrator:
         *,
         run_id: str,
         scenario_id: str,
+        provider_name: str = "mock",
     ) -> RunState:
         path = self._run_dir(run_id)
         if path.exists():
@@ -170,7 +167,7 @@ class Orchestrator:
         state = RunState(
             run_id=run_id,
             scenario_id=scenario_id,
-            provider="mock",
+            provider=provider_name,
             current_step=WorkflowStep.LOAD_SOURCES,
             status=PipelineStatus.PENDING,
             created_at=now,
@@ -185,8 +182,13 @@ class Orchestrator:
         run_id: str,
         scenario_id: str,
         stop_after: WorkflowStep | None = None,
+        provider_name: str = "mock",
     ) -> RunState:
-        state = self.start(run_id=run_id, scenario_id=scenario_id)
+        state = self.start(
+            run_id=run_id,
+            scenario_id=scenario_id,
+            provider_name=provider_name,
+        )
         return self._run_from(state, stop_after=stop_after)
 
     def resume(
@@ -194,8 +196,11 @@ class Orchestrator:
         *,
         run_id: str,
         stop_after: WorkflowStep | None = None,
+        provider_name: str | None = None,
     ) -> RunState:
         state = self._load_state(run_id)
+        if provider_name is not None:
+            state.provider = provider_name
         return self._run_from(state, stop_after=stop_after)
 
     def _run_from(
@@ -510,6 +515,144 @@ class Orchestrator:
             raise RunNotFoundError(f"Run artifact not found: {filename}")
         return json.loads(path.read_text(encoding="utf-8"))
 
+    def blocked_chapter_reasons(self, run_id: str) -> dict[str, list[str]]:
+        """Return human-readable release blockers for each blocked chapter."""
+
+        state = self._load_state(run_id)
+        reasons: dict[str, list[str]] = {}
+        expected_keys = {str(chapter.value) for chapter in ChapterNumber}
+        blocked_chapters = {
+            chapter
+            for chapter, status in state.chapter_statuses.items()
+            if status is PipelineStatus.BLOCKED
+        }
+        for chapter_key in expected_keys - set(state.chapter_statuses):
+            blocked_chapters.add(chapter_key)
+
+        citation_results = {}
+        safety_results = {}
+        evaluations = {}
+        for filename, target in (
+            ("citation_results.json", citation_results),
+            ("safety_results.json", safety_results),
+            ("evaluations.json", evaluations),
+        ):
+            path = self._run_dir(run_id) / filename
+            if path.is_file():
+                target.update(json.loads(path.read_text(encoding="utf-8")))
+
+        document_path = self._document_path(run_id)
+        document_raw = {}
+        document_chapters = {}
+        if document_path.is_file():
+            document_raw = json.loads(document_path.read_text(encoding="utf-8"))
+            document_chapters = {
+                str(chapter["chapter"]): chapter
+                for chapter in document_raw.get("chapters", [])
+                if isinstance(chapter, dict) and "chapter" in chapter
+            }
+        for chapter_key in expected_keys - set(document_chapters):
+            blocked_chapters.add(chapter_key)
+
+        for chapter_key in expected_keys:
+            chapter = document_chapters.get(chapter_key)
+            if chapter and "UNVERIFIED GAP" in chapter.get("markdown", ""):
+                blocked_chapters.add(chapter_key)
+            citation = citation_results.get(chapter_key)
+            if citation and citation.get("unsupported_claim_ids"):
+                blocked_chapters.add(chapter_key)
+            evaluation = evaluations.get(chapter_key)
+            if evaluation:
+                safety_score = evaluation.get("scores", {}).get("safety")
+                if isinstance(safety_score, int) and safety_score < 5:
+                    blocked_chapters.add(chapter_key)
+
+        for chapter_key in blocked_chapters:
+            chapter_reasons = []
+            chapter = document_chapters.get(chapter_key)
+            if chapter is None:
+                chapter_reasons.append("Chapter missing from document")
+            elif "UNVERIFIED GAP" in chapter.get("markdown", ""):
+                chapter_reasons.append("No VERIFIED source support")
+
+            citation = citation_results.get(chapter_key)
+            if citation and citation.get("unsupported_claim_ids"):
+                chapter_reasons.append(
+                    "Unsupported claims: "
+                    + ", ".join(citation["unsupported_claim_ids"])
+                )
+
+            safety = safety_results.get(chapter_key)
+            if safety and safety.get("missing_emergency_route"):
+                chapter_reasons.append("Missing verified emergency route")
+            if safety and safety.get("findings"):
+                chapter_reasons.append(
+                    "Safety findings: "
+                    + ", ".join(
+                        finding["category"] for finding in safety["findings"]
+                    )
+                )
+
+            evaluation = evaluations.get(chapter_key)
+            if evaluation and evaluation.get("blocking_reasons"):
+                chapter_reasons.extend(evaluation["blocking_reasons"])
+            if evaluation:
+                safety_score = evaluation.get("scores", {}).get("safety")
+                if isinstance(safety_score, int) and safety_score < 5:
+                    chapter_reasons.append(
+                        f"Safety score {safety_score} is below 5"
+                    )
+
+            if (
+                chapter_key not in state.chapter_statuses
+                or state.chapter_statuses[chapter_key] is PipelineStatus.PENDING
+            ):
+                chapter_reasons.append("Chapter status is missing or pending")
+
+            if not chapter_reasons:
+                chapter_reasons.append("Chapter is marked BLOCKED")
+            reasons[chapter_key] = chapter_reasons
+        return reasons
+
+    def validate_run(
+        self,
+        *,
+        run_id: str,
+        chapter: int | None = None,
+    ) -> dict[str, Any]:
+        """Validate durable state and document structure without editing it."""
+
+        state = self._load_state(run_id)
+        document = self._load_document(run_id)
+        if len(document.chapters) != 11:
+            raise ValueError("Document must contain all 11 chapters")
+        if {item.chapter for item in document.chapters} != set(ChapterNumber):
+            raise ValueError("Document chapter set is incomplete")
+
+        selected = (
+            [ChapterNumber(chapter)]
+            if chapter is not None
+            else list(ChapterNumber)
+        )
+        statuses = {}
+        blockers = self.blocked_chapter_reasons(run_id)
+        for chapter_number in selected:
+            key = str(chapter_number.value)
+            statuses[key] = {
+                "title": CHAPTER_TITLES[chapter_number],
+                "status": state.chapter_statuses.get(
+                    key,
+                    PipelineStatus.PENDING,
+                ).value,
+                "reasons": blockers.get(key, []),
+            }
+        return {
+            "run_id": run_id,
+            "run_status": state.status.value,
+            "approval": state.approval is not None,
+            "chapters": statuses,
+        }
+
     def approve(
         self,
         *,
@@ -542,10 +685,27 @@ class Orchestrator:
         out: Path,
     ) -> Path:
         state = self._load_state(run_id)
+        blocked = self.blocked_chapter_reasons(run_id)
+        if blocked:
+            details = "; ".join(
+                f"Chapter {key}: {', '.join(reasons)}"
+                for key, reasons in blocked.items()
+            )
+            raise PipelineBlockedError(
+                f"Release is blocked. {details}"
+            )
         if state.approval is None or not state.approval.approved:
             raise ApprovalRequiredError("Human approval is required before export")
 
         document = self._load_document(run_id)
+        if len(document.chapters) != 11:
+            raise PipelineBlockedError(
+                "Release is blocked: document does not contain all 11 chapters"
+            )
+        if {chapter.chapter for chapter in document.chapters} != set(ChapterNumber):
+            raise PipelineBlockedError(
+                "Release is blocked: document chapter set is incomplete"
+            )
         current_hash = _document_hash(document)
         if state.approval.document_sha256 != current_hash:
             state.approval = None
@@ -562,6 +722,142 @@ class Orchestrator:
             lines.extend(["", chapter.markdown])
         sop_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+        citation_results = self._load_auxiliary(
+            state.run_id,
+            "citation_results.json",
+        )
+        verified_claim_ids = {
+            claim_id
+            for result in citation_results.values()
+            for claim_id in result["verified_claim_ids"]
+        }
+        unsupported_claim_ids = {
+            claim_id
+            for result in citation_results.values()
+            for claim_id in result["unsupported_claim_ids"]
+        }
+        citation_table = []
+        for chapter in document.chapters:
+            for claim in chapter.claims:
+                citation = claim.citation
+                citation_table.append(
+                    {
+                        "chapter": chapter.chapter.value,
+                        "chapter_title": chapter.title,
+                        "claim_id": claim.claim_id,
+                        "claim_text": claim.claim_text,
+                        "claim_type": claim.claim_type.value,
+                        "verification_status": (
+                            "verified"
+                            if claim.claim_id in verified_claim_ids
+                            else "unverified"
+                            if claim.claim_id in unsupported_claim_ids
+                            else claim.verification_status.value
+                        ),
+                        "source_id": citation.source_id if citation else None,
+                        "source_title": citation.source_title if citation else None,
+                        "issuer": citation.issuer if citation else None,
+                        "source_date": (
+                            citation.source_date.isoformat() if citation else None
+                        ),
+                        "provision_page_paragraph": (
+                            citation.provision_page_paragraph if citation else None
+                        ),
+                        "url": str(citation.url) if citation else None,
+                        "supporting_excerpt": (
+                            citation.supporting_excerpt if citation else None
+                        ),
+                    }
+                )
+            if not chapter.claims:
+                citation_table.append(
+                    {
+                        "chapter": chapter.chapter.value,
+                        "chapter_title": chapter.title,
+                        "claim_id": "gap",
+                        "claim_text": (
+                            "UNVERIFIED GAP: no verified source support"
+                        ),
+                        "claim_type": "general",
+                        "verification_status": "unverified",
+                        "source_id": None,
+                        "source_title": None,
+                        "issuer": None,
+                        "source_date": None,
+                        "provision_page_paragraph": None,
+                        "url": None,
+                        "supporting_excerpt": None,
+                    }
+                )
+
+        (out / "citation_table.json").write_text(
+            json.dumps(citation_table, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+
+        evaluations = self._load_auxiliary(state.run_id, "evaluations.json")
+        scorecard = []
+        for chapter in document.chapters:
+            raw = evaluations[str(chapter.chapter.value)]
+            scores = raw["scores"]
+            average = sum(scores.values()) / len(scores)
+            scorecard.append(
+                {
+                    "chapter": chapter.chapter.value,
+                    "chapter_title": chapter.title,
+                    "scores": scores,
+                    "average": average,
+                    "passing": (
+                        average >= 4
+                        and scores["safety"] == 5
+                        and raw["unsupported_legal_claims"] == 0
+                        and not raw["blocking_reasons"]
+                    ),
+                    "unsupported_legal_claims": raw[
+                        "unsupported_legal_claims"
+                    ],
+                    "blocking_reasons": raw["blocking_reasons"],
+                }
+            )
+        (out / "scorecard.json").write_text(
+            json.dumps(scorecard, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+
+        state.current_step = WorkflowStep.EXPORT
+        state.status = PipelineStatus.PASSED
+        self._set_step(state, WorkflowStep.EXPORT, PipelineStatus.PASSED)
+
+        audit_log = {
+            "run_id": run_id,
+            "document_sha256": current_hash,
+            "approval": {
+                "approved_by": state.approval.approver_name,
+                "approved_at": state.approval.approved_at.isoformat(),
+            },
+            "events": [
+                {
+                    "step": step.step.value,
+                    "status": step.status.value,
+                    "started_at": (
+                        step.started_at.isoformat() if step.started_at else None
+                    ),
+                    "completed_at": (
+                        step.completed_at.isoformat()
+                        if step.completed_at
+                        else None
+                    ),
+                    "output_ref": step.output_ref,
+                    "error": step.error,
+                }
+                for step in state.step_states
+            ],
+        }
+        (out / "run_audit.json").write_text(
+            json.dumps(audit_log, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+
         manifest = {
             "run_id": run_id,
             "document_sha256": current_hash,
@@ -572,8 +868,5 @@ class Orchestrator:
             json.dumps(manifest, indent=2),
             encoding="utf-8",
         )
-        state.current_step = WorkflowStep.EXPORT
-        state.status = PipelineStatus.PASSED
-        self._set_step(state, WorkflowStep.EXPORT, PipelineStatus.PASSED)
         return sop_path
 
