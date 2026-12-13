@@ -1,0 +1,133 @@
+schema_version: 1
+entries:
+  - source_id: mha-2017
+    title: "The Mental Healthcare Act, 2017"
+    issuer: "Government of India"
+    publication_date: 2017-04-07
+    date_accessed: 2026-12-13
+    url: "https://qps.nhsrcindia.org/sites/default/files/2022-01/THE%20MENTAL%20HEALTHCARE%20ACT%2C%202017.pdf"
+    local_pdf_path: "sources/pdfs/mha-2017.pdf"
+    source_type: law
+    provision_page_paragraph: "Section 115(1)-(2), PDF page 5 (printed page 47)"
+    stored_excerpt: >-
+      115. Presumption of severe stress in case of attempt to commit suicide.—(1)
+      Notwithstanding anything contained in section 309 of the Indian Penal Code
+      (45 of 1860) any person who attempts to commit suicide shall be presumed,
+      unless proved otherwise, to have severe stress and shall not be tried and
+      punished under the said Code. (2) The appropriate Government shall have a
+      duty to provide care, treatment and rehabilitation to a person, having severe
+      stress and who attempted to commit suicide, to reduce the risk of recurrence
+      of attempt to commit suicide.
+    verification_status: verified
+    verification_note: "The PDF title and text identify The Mental Healthcare Act, 2017. Exact Section 115 text was found on PDF page 5."
+
+  - source_id: sukdeb-saha
+    title: "Sukdeb Saha v. State of Andhra Pradesh"
+    issuer: "Supreme Court of India"
+    publication_date: 2025-07-25
+    date_accessed: 2026-12-13
+    url: "https://www.scobserver.in/supreme-court-observer-law-reports-scolr/sukdeb-saha-v-state-of-andhra-pradesh-mental-health-integral-component-of-right-to-life/"
+    local_pdf_path: "sources/pdfs/sukdeb-saha.pdf"
+    source_type: court_order
+    provision_page_paragraph: "Paragraph 31, PDF page 47 (printed page 47)"
+    stored_excerpt: >-
+      Mental health is an integral component of the right to life under Article 21
+      of the Constitution of India.
+    verification_status: verified
+    verification_note: "The PDF identifies the Supreme Court judgment in Sukdeb Saha v. State of Andhra Pradesh, dated 25 July 2025. Paragraph 31 was found on PDF page 47."
+
+  - source_id: amit-kumar-primary-order
+    title: "Amit Kumar v. Union of India, order dated 15 January 2026"
+    issuer: "Supreme Court of India"
+    publication_date: 2026-01-15
+    date_accessed: 2026-12-13
+    url: "https://www.sci.gov.in/"
+    local_pdf_path: "sources/pdfs/amit-kumar-primary-order.pdf"
+    source_type: court_order
+    provision_page_paragraph: "Paragraph 47(iii), PDF page 35 (printed page 35)"
+    stored_excerpt: >-
+      Creation of a model SOP for Mental Health Services which is to be provided
+      for students in HEIs. This would begin from answering how gatekeeper training
+      is to be provided to relevant stakeholders;
+    verification_status: verified
+    verification_note: "The PDF identifies Amit Kumar v. Union of India, 2026 INSC 62, dated 15 January 2026. Paragraph 47(iii) was found on PDF page 35."
+
+  - source_id: ugc-mental-health-guidelines
+    title: "UGC draft mental health guidelines for higher education (January 2026)"
+    issuer: "University Grants Commission"
+    publication_date: 2026-01-14
+    date_accessed: 2026-12-13
+    url: "https://www.ugc.gov.in/"
+    local_pdf_path: "sources/pdfs/ugc-mental-health-guidelines.pdf"
+    source_type: university_guidance
+    provision_page_paragraph: "Foreword, PDF page 3"
+    stored_excerpt: >-
+      A dedicated task force has been constituted to develop comprehensive and final
+      guidelines in due course. Meanwhile, the Uniform Policy on Mental Health &
+      Well-being for HEIs, is put in place to safeguard the stakeholders.
+    verification_status: verified
+    verification_note: "DRAFT — The PDF is a UGC Uniform Policy document. Its Foreword says final guidelines are still to be developed, so this document is not labelled as final."
+
+  - source_id: dpdp-rules
+    title: "Digital Personal Data Protection Rules, 2025"
+    issuer: "Ministry of Electronics and Information Technology, Government of India"
+    publication_date: 2025-11-13
+    date_accessed: 2026-12-13
+    url: "https://www.meity.gov.in/data-protection-framework"
+    local_pdf_path: "sources/pdfs/dpdp-rules.pdf"
+    source_type: government_guidance
+    provision_page_paragraph: "Rule 1(2)-(4), PDF page 24"
+    stored_excerpt: >-
+      (2) Rules 1, 2 and 17 to 21 shall come into force on the date of their
+      publication in the Official Gazette. (3) Rule 4 shall come into force one year
+      after the date of publication of this Gazette. (4) Rules 3, 5 to 16, 22 and 23
+      shall come into force eighteen months after the date of publication of this
+      Gazette.
+    verification_status: verified
+    verification_note: "The PDF is the notification for the Digital Personal Data Protection Rules, 2025, G.S.R. 846(E), dated 13 November 2025. Rule 1(2)-(4) records each cited rule group's commencement."
+
+  - source_id: who-live-life
+    title: "Live Life: An implementation guide for suicide prevention in countries"
+    issuer: "World Health Organization"
+    publication_date: 2021-01-01
+    date_accessed: 2026-12-13
+    url: "https://www.who.int/publications/i/item/9789240026649"
+    local_pdf_path: "sources/pdfs/who-live-life.pdf"
+    source_type: international_guidance
+    provision_page_paragraph: "Part B, 'Early identify...' WHAT?, PDF page 89 (printed page 75)"
+    stored_excerpt: >-
+      Early identification, assessment, management and follow-up ensure that people
+      who are at risk of suicide, or who have attempted suicide, receive the support
+      and care that they need.
+    verification_status: verified
+    verification_note: "The PDF identifies the WHO 2021 publication Live Life: An implementation guide for suicide prevention in countries. The exact WHAT? text was found on PDF page 89."
+
+  - source_id: tele-manas-pib
+    title: "Union Health Ministry to Observe World Mental Health Day 2026, Reaffirming Commitment to Accessible, Inclusive and People-Centred Mental Healthcare"
+    issuer: "Press Information Bureau"
+    publication_date: 2026-10-09
+    date_accessed: 2026-12-13
+    url: "https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2321522&lang=2&reg=48"
+    local_pdf_path: "sources/pdfs/tele-manas.pdf"
+    source_type: emergency_service
+    provision_page_paragraph: "Release title and helpline statement, PDF page 1"
+    stored_excerpt: >-
+      At the heart of India's efforts to improve access to mental healthcare is
+      Tele MANAS (Tele Mental Health Assistance and Networking Across States),
+      which has emerged as an important pillar of the country's mental healthcare
+      delivery system. Through its national toll-free helpline 14416, Tele-MANAS
+      is providing free, confidential and round-the-clock mental health counselling
+      and support.
+    verification_status: verified
+    verification_note: "The PDF is an official PIB release dated 9 October 2026 and prints the exact PIB URL. The exact 14416 statement was found on PDF page 1."
+
+helpline_search:
+  number: "14416"
+  found: true
+  files_with_number:
+    - "sources/pdfs/tele-manas.pdf"
+  tele_manas_found: true
+  files_with_tele_manas:
+    - "sources/pdfs/sukdeb-saha.pdf"
+    - "sources/pdfs/tele-manas.pdf"
+  note: "The exact string 14416 was found in the official PIB Tele-MANAS PDF on PDF page 1."

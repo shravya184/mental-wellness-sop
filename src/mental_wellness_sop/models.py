@@ -71,9 +71,10 @@ class SourceRegistryEntry(StrictModel):
     source_id: str = Field(min_length=1, max_length=100)
     title: str = Field(min_length=1)
     issuer: str = Field(min_length=1)
-    publication_date: date
+    publication_date: date | None = None
     date_accessed: date
     url: HttpUrl
+    local_pdf_path: str | None = None
     source_type: SourceType
     provision_page_paragraph: str | None = None
     stored_excerpt: str | None = None
@@ -83,6 +84,8 @@ class SourceRegistryEntry(StrictModel):
     @model_validator(mode="after")
     def verify_status_requires_evidence(self) -> SourceRegistryEntry:
         if self.verification_status is VerificationStatus.VERIFIED:
+            if self.publication_date is None:
+                raise ValueError("A verified source requires a publication date")
             if not self.stored_excerpt or not self.stored_excerpt.strip():
                 raise ValueError("A verified source requires a stored excerpt")
             if not self.provision_page_paragraph:
@@ -97,12 +100,36 @@ class SourceRegistry(StrictModel):
 
     schema_version: int = Field(ge=1)
     entries: list[SourceRegistryEntry] = Field(default_factory=list)
+    helpline_search: HelplineSearchResult | None = None
 
     @model_validator(mode="after")
     def require_unique_source_ids(self) -> SourceRegistry:
         ids = [entry.source_id for entry in self.entries]
         if len(ids) != len(set(ids)):
             raise ValueError("Source registry contains duplicate source_id values")
+        return self
+
+
+class HelplineSearchResult(StrictModel):
+    """Result of searching all supplied PDFs for a required helpline number."""
+
+    number: str = Field(min_length=1)
+    found: bool
+    files_with_number: list[str] = Field(default_factory=list)
+    tele_manas_found: bool
+    files_with_tele_manas: list[str] = Field(default_factory=list)
+    note: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def check_search_consistency(self) -> HelplineSearchResult:
+        if self.found and not self.files_with_number:
+            raise ValueError("A found helpline number requires a file path")
+        if not self.found and self.files_with_number:
+            raise ValueError("A missing helpline number cannot have file paths")
+        if self.tele_manas_found and not self.files_with_tele_manas:
+            raise ValueError("A found Tele-MANAS name requires a file path")
+        if not self.tele_manas_found and self.files_with_tele_manas:
+            raise ValueError("A missing Tele-MANAS name cannot have file paths")
         return self
 
 
