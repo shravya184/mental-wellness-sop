@@ -1,12 +1,12 @@
-# AI interaction log
 
-This directory records human-readable AI interaction evidence. It intentionally
-contains no invented transcripts or share links.
+## Note on language
+The Claude conversation is mainly in Telugu, with prompts to Copilot in English.
+It is shared unedited.
 
-## Transcript slots
-
-| Date | Run / task | Transcript file | Share link |
-|---|---|---|---|
-| _empty_ | _empty_ | _empty_ | _empty_ |
-
-Add only transcripts and links that actually exist. Do not fabricate them.
+## Summary of the Claude conversation
+- Drafted the initial build prompt and source starting points.
+- Gave step-by-step guidance for VS Code, Copilot, Git and testing.
+- Helped find official source documents.
+- Reviewed SOP previews and flagged problems, including placeholder chapters,
+  weak citation checking, legal wording and an emergency-routing gap.
+- Suggested follow-up prompts, which I ran in Copilot.

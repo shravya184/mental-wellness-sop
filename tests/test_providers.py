@@ -1,13 +1,34 @@
 import json
 from pathlib import Path
+from typing import Any
 
+import httpx
 import pytest
 
 from mental_wellness_sop.providers import (
+    GroqProvider,
     MissingApiKeyError,
     MockProvider,
     create_provider,
 )
+
+
+class _FakeGroqClient:
+    def __init__(self, responses: list[httpx.Response]) -> None:
+        self.responses = responses
+        self.payloads: list[dict[str, Any]] = []
+
+    def post(
+        self,
+        endpoint: str,
+        *,
+        json: dict[str, Any],
+        headers: dict[str, str],
+        timeout: float,
+    ) -> httpx.Response:
+        del endpoint, headers, timeout
+        self.payloads.append(json)
+        return self.responses.pop(0)
 
 
 def test_mock_provider_is_deterministic_without_network_or_keys(
@@ -96,4 +117,83 @@ def test_groq_provider_requires_api_key(
 
     with pytest.raises(MissingApiKeyError, match="GROQ_API_KEY"):
         create_provider("groq", env_path=tmp_path / "missing.env")
+
+
+def test_groq_provider_respects_retry_after_and_caps_tokens(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    request = httpx.Request("POST", GroqProvider.endpoint)
+    responses = [
+        httpx.Response(429, headers={"Retry-After": "7"}, request=request),
+        httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {"message": {"content": json.dumps({"source_ids": []})}}
+                ]
+            },
+            request=request,
+        ),
+    ]
+    client = _FakeGroqClient(responses)
+    sleeps: list[float] = []
+    monkeypatch.setattr("mental_wellness_sop.providers.time.sleep", sleeps.append)
+
+    provider = GroqProvider(
+        api_key="test-key",
+        model="test-model",
+        max_retries=1,
+        request_interval_seconds=0,
+        client=client,
+    )
+
+    assert provider.generate_json("test") == {"source_ids": []}
+    assert sleeps == [7]
+    assert client.payloads[0]["max_tokens"] == 4096
+
+
+def test_groq_provider_spaces_requests(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    request = httpx.Request("POST", GroqProvider.endpoint)
+    responses = [
+        httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {"message": {"content": json.dumps({"source_ids": []})}}
+                ]
+            },
+            request=request,
+        ),
+        httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {"message": {"content": json.dumps({"source_ids": []})}}
+                ]
+            },
+            request=request,
+        ),
+    ]
+    client = _FakeGroqClient(responses)
+    monotonic_values = iter([100.0, 100.5, 101.0])
+    sleeps: list[float] = []
+    monkeypatch.setattr(
+        "mental_wellness_sop.providers.time.monotonic",
+        lambda: next(monotonic_values),
+    )
+    monkeypatch.setattr("mental_wellness_sop.providers.time.sleep", sleeps.append)
+
+    provider = GroqProvider(
+        api_key="test-key",
+        model="test-model",
+        request_interval_seconds=1,
+        client=client,
+    )
+
+    provider.generate_json("first")
+    provider.generate_json("second")
+
+    assert sleeps == [0.5]
 

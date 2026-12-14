@@ -56,6 +56,17 @@ python -m mental_wellness_sop run --run-id groq-example --scenario synthetic-exa
 Groq runs are not automatically approved. The pipeline may stop at a source,
 citation, safety or rubric blocker.
 
+## Limitations
+
+- On 2026-12-14, the all-11 Groq run
+  `groq-all-11-20261214-172300` failed at the research step with HTTP 429.
+  Groq reported an 8,000 TPM limit, 4,507 tokens already used, 7,055 requested,
+  and a 26.715-second retry recommendation. The response did not include a
+  `Retry-After` header, so the provider used its bounded exponential retry
+  schedule and stopped. No chapter checks completed for that run.
+- A chapter 6 Groq diagnostic completed, but its citation, safety and evaluation
+  checks did not pass. It was not approved or exported.
+
 ## Documents
 
 - [Operator manual](docs/OPERATOR_MANUAL.md)

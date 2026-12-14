@@ -7,6 +7,8 @@ import json
 import os
 import re
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
@@ -237,6 +239,7 @@ class GroqProvider(Provider):
         *,
         timeout_seconds: float = 30.0,
         max_retries: int = 2,
+        request_interval_seconds: float = 1.0,
         client: httpx.Client | None = None,
     ) -> None:
         if not api_key.strip():
@@ -251,12 +254,16 @@ class GroqProvider(Provider):
             raise ValueError("timeout_seconds must be greater than zero")
         if max_retries < 0:
             raise ValueError("max_retries cannot be negative")
+        if request_interval_seconds < 0:
+            raise ValueError("request_interval_seconds cannot be negative")
 
         self.api_key = api_key
         self.model = model
         self.timeout_seconds = timeout_seconds
         self.max_retries = max_retries
+        self.request_interval_seconds = request_interval_seconds
         self._client = client
+        self._last_request_at: float | None = None
 
     def generate_json(
         self,
@@ -274,6 +281,7 @@ class GroqProvider(Provider):
             "messages": messages,
             "temperature": 0,
             "response_format": {"type": "json_object"},
+            "max_tokens": 4096,
         }
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -313,6 +321,7 @@ class GroqProvider(Provider):
         try:
             for attempt in range(self.max_retries + 1):
                 try:
+                    self._wait_for_request_slot()
                     response = client.post(
                         self.endpoint,
                         json=payload,
@@ -321,7 +330,16 @@ class GroqProvider(Provider):
                     )
                     if response.status_code in {429, 500, 502, 503, 504}:
                         if attempt < self.max_retries:
-                            time.sleep(2**attempt)
+                            retry_after = (
+                                self._retry_after_seconds(response)
+                                if response.status_code == 429
+                                else None
+                            )
+                            time.sleep(
+                                retry_after
+                                if retry_after is not None
+                                else 2**attempt
+                            )
                             continue
                     response.raise_for_status()
                     return response
@@ -336,14 +354,50 @@ class GroqProvider(Provider):
                         continue
                     raise ProviderError("Groq transport request failed") from exc
                 except httpx.HTTPStatusError as exc:
+                    detail = exc.response.text.strip()
                     raise ProviderError(
-                        f"Groq request failed with HTTP {exc.response.status_code}"
+                        f"Groq request failed with HTTP "
+                        f"{exc.response.status_code}"
+                        f"{': ' + detail if detail else ''}"
                     ) from exc
         finally:
             if owns_client:
                 client.close()
 
         raise ProviderError("Groq request failed")
+
+    def _wait_for_request_slot(self) -> None:
+        if self.request_interval_seconds == 0:
+            return
+        now = time.monotonic()
+        if self._last_request_at is not None:
+            remaining = (
+                self.request_interval_seconds - (now - self._last_request_at)
+            )
+            if remaining > 0:
+                time.sleep(remaining)
+                now = time.monotonic()
+        self._last_request_at = now
+
+    @staticmethod
+    def _retry_after_seconds(response: httpx.Response) -> float | None:
+        value = response.headers.get("Retry-After")
+        if value is None:
+            return None
+        try:
+            seconds = float(value)
+        except ValueError:
+            try:
+                retry_at = parsedate_to_datetime(value)
+            except (TypeError, ValueError):
+                return None
+            if retry_at.tzinfo is None:
+                retry_at = retry_at.replace(tzinfo=timezone.utc)
+            return max(
+                0.0,
+                (retry_at - datetime.now(timezone.utc)).total_seconds(),
+            )
+        return seconds if seconds >= 0 else None
 
 
 def create_provider(
