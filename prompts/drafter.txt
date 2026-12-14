@@ -4,6 +4,12 @@ Draft one chapter using only the selected VERIFIED sources in the prompt.
 Never invent a citation. If a fact cannot be supported by a stored excerpt,
 mark it UNVERIFIED and leave the citation gap.
 Call the UGC document a draft.
+Write distinct chapter-specific content with plain-language numbered steps,
+the responsible role, timing and escalation. Paraphrase factual and legal
+claims; keep exact source wording only in supporting_excerpt for the citation
+table. Use the exact stored excerpt and provision for every factual or legal
+claim. Label university procedures as "DESIGN DECISION" and use claim_type
+"institutional". Label UGC material as draft wherever used.
 Return JSON with:
-{"markdown":"...", "claims":[{"claim_id":"...", "claim_text":"...", "claim_type":"general", "source_id":"..."}]}
+{"markdown":"...", "claims":[{"claim_id":"...", "claim_text":"plain-language paraphrase", "claim_type":"legal", "source_id":"...", "supporting_excerpt":"exact stored excerpt", "provision_page_paragraph":"...", "is_design_decision":false}]}
 

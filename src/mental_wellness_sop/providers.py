@@ -42,6 +42,28 @@ class Provider(ABC):
 class MockProvider(Provider):
     """Deterministic, offline provider for fresh-clone and test runs."""
 
+    def __init__(
+        self,
+        fixtures_dir: Path = Path("fixtures"),
+        config_path: Path = Path("config/campus.json"),
+    ) -> None:
+        self.fixtures_dir = fixtures_dir
+        self.config_path = config_path
+
+    def _campus_emergency_contact(self) -> str:
+        try:
+            config = json.loads(self.config_path.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError, OSError) as exc:
+            raise ProviderResponseError(
+                f"Campus config could not be loaded: {self.config_path}"
+            ) from exc
+        value = config.get("campus_emergency_contact")
+        if not isinstance(value, str):
+            raise ProviderResponseError(
+                "Campus config campus_emergency_contact must be a string"
+            )
+        return value.strip()
+
     def generate_json(
         self,
         prompt: str,
@@ -54,35 +76,33 @@ class MockProvider(Provider):
             return {"source_ids": source_ids}
 
         if "drafter" in normalized_system:
-            title_match = re.search(r"(?m)^CHAPTER_TITLE:\s*(.+)$", prompt)
-            source_match = re.search(
-                r"(?ms)^SOURCE_ID:\s*(.+?)\n.*?^SOURCE_EXCERPT:\s*(.+?)(?=\nSOURCE_ID:|\Z)",
-                prompt,
-            )
-            title = title_match.group(1).strip() if title_match else "Draft chapter"
-            claims = []
-            if source_match:
-                claims.append(
-                    {
-                        "claim_id": "mock-claim-1",
-                        "claim_text": source_match.group(2).strip(),
-                        "claim_type": "general",
-                        "source_id": source_match.group(1).strip(),
-                    }
-                )
             chapter_number = re.search(r"(?m)^CHAPTER_NUMBER:\s*(\d+)", prompt)
-            chapter = int(chapter_number.group(1)) if chapter_number else 0
-            route = ""
-            if chapter in {6, 7}:
-                route = "\n\nEmergency route: use the verified 14416 helpline or 112."
-            return {
-                "markdown": (
-                    f"# {title}\n\n"
-                    "Drafted only from the selected VERIFIED sources."
-                    f"{route}"
-                ),
-                "claims": claims,
-            }
+            if chapter_number is None:
+                raise ProviderResponseError(
+                    "Mock drafter prompt did not contain a chapter number"
+                )
+            fixture_path = self.fixtures_dir / "mock_drafts.json"
+            try:
+                fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+            except (FileNotFoundError, json.JSONDecodeError, OSError) as exc:
+                raise ProviderResponseError(
+                    f"Mock drafter fixture could not be loaded: {fixture_path}"
+                ) from exc
+            chapter = chapter_number.group(1)
+            chapter_fixture = fixture.get(chapter)
+            if not isinstance(chapter_fixture, dict):
+                raise ProviderResponseError(
+                    f"Mock drafter fixture did not contain chapter {chapter}"
+                )
+            campus_contact = self._campus_emergency_contact()
+            if not campus_contact:
+                campus_contact = "[TO BE FILLED — BLOCKS RELEASE]"
+            rendered = json.dumps(chapter_fixture, ensure_ascii=False)
+            rendered = rendered.replace(
+                "{{CAMPUS_EMERGENCY_CONTACT}}",
+                campus_contact,
+            )
+            return json.loads(rendered)
 
         if "citation verifier" in normalized_system:
             return {"model_assessment": "authoritative"}

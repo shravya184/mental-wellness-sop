@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,64 @@ def test_mock_provider_is_deterministic_without_network_or_keys(
     assert first == second
     assert first["provider"] == "mock"
     assert first["request_digest"] == second["request_digest"]
+
+
+def test_mock_provider_drafter_reads_fixture() -> None:
+    provider = MockProvider()
+
+    response = provider.generate_json(
+        "CHAPTER_NUMBER: 1\nCHAPTER_TITLE: Purpose",
+        system_prompt="You are the Drafter.",
+    )
+
+    assert response["markdown"].startswith("# Purpose, scope, and definitions")
+    assert len(response["claims"]) == 3
+    assert all(
+        claim["claim_text"] in response["markdown"]
+        for claim in response["claims"]
+    )
+
+
+def test_mock_provider_uses_campus_config(tmp_path: Path) -> None:
+    config_path = tmp_path / "campus.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "campus_emergency_contact": (
+                    "SYNTHETIC Campus Emergency Desk, extension 0000 "
+                    "(fictional, do not dial)"
+                )
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    response = MockProvider(config_path=config_path).generate_json(
+        "CHAPTER_NUMBER: 3\nCHAPTER_TITLE: Roles",
+        system_prompt="You are the Drafter.",
+    )
+
+    assert (
+        "SYNTHETIC Campus Emergency Desk, extension 0000 "
+        "(fictional, do not dial)"
+    ) in response["markdown"]
+
+
+def test_mock_draft_fixture_does_not_use_amit_47ii() -> None:
+    provider = MockProvider()
+
+    all_claims = []
+    for chapter in range(1, 12):
+        response = provider.generate_json(
+            f"CHAPTER_NUMBER: {chapter}\nCHAPTER_TITLE: Test",
+            system_prompt="You are the Drafter.",
+        )
+        all_claims.extend(response["claims"])
+
+    assert all(
+        "47(ii)" not in (claim.get("provision_page_paragraph") or "")
+        for claim in all_claims
+    )
 
 
 def test_groq_provider_requires_api_key(

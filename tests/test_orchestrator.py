@@ -12,9 +12,37 @@ from mental_wellness_sop.orchestrator import (
 from mental_wellness_sop.providers import MockProvider
 
 
-def _orchestrator(tmp_path: Path) -> Orchestrator:
+def _filled_mock_provider(tmp_path: Path) -> MockProvider:
+    fixture_dir = tmp_path / "fixtures"
+    fixture_dir.mkdir()
+    fixture_dir.joinpath("mock_drafts.json").write_text(
+        Path("fixtures/mock_drafts.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    config_path = tmp_path / "campus.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "campus_emergency_contact": (
+                    "SYNTHETIC Campus Emergency Desk, extension 0000 "
+                    "(fictional, do not dial)"
+                )
+            }
+        ),
+        encoding="utf-8",
+    )
+    return MockProvider(
+        fixtures_dir=fixture_dir,
+        config_path=config_path,
+    )
+
+
+def _orchestrator(
+    tmp_path: Path,
+    provider: MockProvider | None = None,
+) -> Orchestrator:
     return Orchestrator(
-        MockProvider(),
+        provider or MockProvider(),
         registry_path=Path("sources/registry.yaml"),
         runs_dir=tmp_path / "runs",
         prompts_dir=Path("prompts"),
@@ -22,7 +50,10 @@ def _orchestrator(tmp_path: Path) -> Orchestrator:
 
 
 def test_full_mock_run_and_approval_export(tmp_path: Path) -> None:
-    orchestrator = _orchestrator(tmp_path)
+    orchestrator = _orchestrator(
+        tmp_path,
+        provider=_filled_mock_provider(tmp_path),
+    )
     state = orchestrator.run(
         run_id="full-run",
         scenario_id="synthetic-exam-stress",
@@ -54,7 +85,10 @@ def test_full_mock_run_and_approval_export(tmp_path: Path) -> None:
 
 
 def test_resume_after_interruption(tmp_path: Path) -> None:
-    orchestrator = _orchestrator(tmp_path)
+    orchestrator = _orchestrator(
+        tmp_path,
+        provider=_filled_mock_provider(tmp_path),
+    )
     interrupted = orchestrator.run(
         run_id="resume-run",
         scenario_id="synthetic-peer-report",
@@ -69,7 +103,10 @@ def test_resume_after_interruption(tmp_path: Path) -> None:
 
 
 def test_export_refused_without_approval(tmp_path: Path) -> None:
-    orchestrator = _orchestrator(tmp_path)
+    orchestrator = _orchestrator(
+        tmp_path,
+        provider=_filled_mock_provider(tmp_path),
+    )
     orchestrator.run(
         run_id="blocked-export",
         scenario_id="synthetic-suicidal-thoughts",
@@ -83,7 +120,10 @@ def test_export_refused_without_approval(tmp_path: Path) -> None:
 
 
 def test_later_document_edit_cancels_approval(tmp_path: Path) -> None:
-    orchestrator = _orchestrator(tmp_path)
+    orchestrator = _orchestrator(
+        tmp_path,
+        provider=_filled_mock_provider(tmp_path),
+    )
     orchestrator.run(
         run_id="edited-run",
         scenario_id="synthetic-exam-stress",
@@ -136,8 +176,41 @@ def test_no_verified_support_marks_gap_and_blocks(tmp_path: Path) -> None:
         )
 
 
+def test_unfilled_campus_emergency_contact_blocks_release(tmp_path: Path) -> None:
+    fixture_dir = tmp_path / "fixtures"
+    fixture_dir.mkdir()
+    fixture_dir.joinpath("mock_drafts.json").write_text(
+        Path("fixtures/mock_drafts.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    config_path = tmp_path / "campus.json"
+    config_path.write_text(
+        json.dumps({"campus_emergency_contact": ""}),
+        encoding="utf-8",
+    )
+    orchestrator = _orchestrator(
+        tmp_path,
+        provider=MockProvider(
+            fixtures_dir=fixture_dir,
+            config_path=config_path,
+        ),
+    )
+
+    state = orchestrator.run(
+        run_id="placeholder-contact",
+        scenario_id="synthetic-exam-stress",
+    )
+
+    assert state.current_step is WorkflowStep.SAFETY_REVIEW
+    assert state.status.value == "blocked"
+    assert state.chapter_statuses["3"].value == "blocked"
+
+
 def test_missing_chapter_blocks_export(tmp_path: Path) -> None:
-    orchestrator = _orchestrator(tmp_path)
+    orchestrator = _orchestrator(
+        tmp_path,
+        provider=_filled_mock_provider(tmp_path),
+    )
     orchestrator.run(
         run_id="missing-chapter",
         scenario_id="synthetic-exam-stress",
@@ -162,7 +235,10 @@ def test_missing_chapter_blocks_export(tmp_path: Path) -> None:
 def test_unsupported_claim_blocks_export_even_when_status_is_passed(
     tmp_path: Path,
 ) -> None:
-    orchestrator = _orchestrator(tmp_path)
+    orchestrator = _orchestrator(
+        tmp_path,
+        provider=_filled_mock_provider(tmp_path),
+    )
     orchestrator.run(
         run_id="unsupported-run",
         scenario_id="synthetic-exam-stress",
@@ -183,7 +259,10 @@ def test_unsupported_claim_blocks_export_even_when_status_is_passed(
 
 
 def test_safety_score_below_five_blocks_export(tmp_path: Path) -> None:
-    orchestrator = _orchestrator(tmp_path)
+    orchestrator = _orchestrator(
+        tmp_path,
+        provider=_filled_mock_provider(tmp_path),
+    )
     orchestrator.run(
         run_id="unsafe-score-run",
         scenario_id="synthetic-exam-stress",

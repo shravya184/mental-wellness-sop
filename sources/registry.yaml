@@ -8,7 +8,7 @@ entries:
     url: "https://qps.nhsrcindia.org/sites/default/files/2022-01/THE%20MENTAL%20HEALTHCARE%20ACT%2C%202017.pdf"
     local_pdf_path: "sources/pdfs/mha-2017.pdf"
     source_type: law
-    provision_page_paragraph: "Section 115(1)-(2), PDF page 5 (printed page 47)"
+    provision_page_paragraph: "Section 115(1)-(2), PDF page 47 (printed page 47)"
     stored_excerpt: >-
       115. Presumption of severe stress in case of attempt to commit suicide.—(1)
       Notwithstanding anything contained in section 309 of the Indian Penal Code
@@ -19,7 +19,43 @@ entries:
       stress and who attempted to commit suicide, to reduce the risk of recurrence
       of attempt to commit suicide.
     verification_status: verified
-    verification_note: "The PDF title and text identify The Mental Healthcare Act, 2017. Exact Section 115 text was found on PDF page 5."
+    verification_note: "The PDF title and text identify The Mental Healthcare Act, 2017. Exact Section 115 text was found on PDF page 47 (printed page 47)."
+    excerpts:
+      - provision_page_paragraph: "Section 115(1)-(2), PDF page 47 (printed page 47)"
+        stored_excerpt: >-
+          115. Presumption of severe stress in case of attempt to commit suicide.—(1)
+          Notwithstanding anything contained in section 309 of the Indian Penal Code
+          (45 of 1860) any person who attempts to commit suicide shall be presumed,
+          unless proved otherwise, to have severe stress and shall not be tried and
+          punished under the said Code. (2) The appropriate Government shall have a
+          duty to provide care, treatment and rehabilitation to a person, having severe
+          stress and who attempted to commit suicide, to reduce the risk of recurrence
+          of attempt to commit suicide.
+      - provision_page_paragraph: "Section 18(1)-(2), PDF page 12"
+        stored_excerpt: >-
+          18. Right to access mental healthcare.—(1) Every person shall have a right
+          to access mental healthcare and treatment from mental health services run or
+          funded by the appropriate Government. (2) The right to access mental healthcare
+          and treatment shall mean mental health services of affordable cost, of good
+          quality, available in sufficient quantity, accessible geographically, without
+          discrimination on the basis of gender, sex, sexual orientation, religion,
+          culture, caste, social or political beliefs, class, disability or any other basis
+          and provided in a manner that is acceptable to persons with mental illness
+          and their families and care-givers.
+      - provision_page_paragraph: "Section 23(1)-(2), PDF page 15"
+        stored_excerpt: >-
+          23. Right to confidentiality.—(1) A person with mental illness shall have the
+          right to confidentiality in respect of his mental health, mental healthcare,
+          treatment and physical healthcare. (2) All health professionals providing care
+          or treatment to a person with mental illness shall have a duty to keep all such
+          information confidential which has been obtained during care or treatment
+          with the following exceptions, namely:
+      - provision_page_paragraph: "Section 24(1), PDF page 16"
+        stored_excerpt: >-
+          24. Restriction on release of information in respect of mental illness.—(1)
+          No photograph or any other information relating to a person with mental illness
+          undergoing treatment at a mental health establishment shall be released to the
+          media without the consent of the person with mental illness.
 
   - source_id: sukdeb-saha
     title: "Sukdeb Saha v. State of Andhra Pradesh"
@@ -35,6 +71,31 @@ entries:
       of the Constitution of India.
     verification_status: verified
     verification_note: "The PDF identifies the Supreme Court judgment in Sukdeb Saha v. State of Andhra Pradesh, dated 25 July 2025. Paragraph 31 was found on PDF page 47."
+    excerpts:
+      - provision_page_paragraph: "Paragraph 31, PDF page 47 (printed page 47)"
+        stored_excerpt: >-
+          Mental health is an integral component of the right to life under Article 21
+          of the Constitution of India.
+      - provision_page_paragraph: "Guideline I, PDF page 51"
+        stored_excerpt: >-
+          I. All educational institutions shall adopt and implement a uniform mental
+          health policy, drawing cues from the UMMEED Draft Guidelines, the
+          MANODARPAN initiative, and the National Suicide Prevention Strategy. This
+          policy shall be reviewed and updated annually and made publicly accessible on
+          institutional websites and notice boards of the institutes.
+      - provision_page_paragraph: "Guideline V, PDF page 52"
+        stored_excerpt: >-
+          V. All educational institutions shall establish written protocols for immediate
+          referral to mental health services, local hospitals, and suicide prevention
+          helplines. Suicide helpline numbers, including Tele-MANAS and other national
+          services, shall be prominently displayed in hostels, classrooms, common areas,
+          and on websites in large and legible print.
+      - provision_page_paragraph: "Guideline VI, PDF page 53"
+        stored_excerpt: >-
+          VI. All teaching and non-teaching staff shall undergo mandatory training at least
+          twice a year, conducted by certified mental health professionals, on psychological
+          first-aid, identification of warning signs, response to self-harm, and referral
+          mechanisms.
 
   - source_id: amit-kumar-primary-order
     title: "Amit Kumar v. Union of India, order dated 15 January 2026"
@@ -51,6 +112,19 @@ entries:
       is to be provided to relevant stakeholders;
     verification_status: verified
     verification_note: "The PDF identifies Amit Kumar v. Union of India, 2026 INSC 62, dated 15 January 2026. Paragraph 47(iii) was found on PDF page 35."
+    excerpts:
+      - provision_page_paragraph: "Paragraph 47(iii), PDF page 35 (printed page 35)"
+        stored_excerpt: >-
+          Creation of a model SOP for Mental Health Services which is to be provided
+          for students in HEIs. This would begin from answering how gatekeeper training
+          is to be provided to relevant stakeholders;
+      - provision_page_paragraph: "Paragraph 49, PDF page 36 (printed page 36)"
+        stored_excerpt: >-
+          What we wish to achieve through the aforesaid and also hope from the NTF is
+          that they suggest a model ‘Universal Design Framework’ or a model ‘Suicide
+          Prevention and Postvention Protocol’ or a model ‘Student well-being Protocol’
+          which cohesively and comprehensively incorporates the aforementioned model
+          SOPs, the existing guidelines
 
   - source_id: ugc-mental-health-guidelines
     title: "UGC draft mental health guidelines for higher education (January 2026)"
@@ -67,6 +141,31 @@ entries:
       Well-being for HEIs, is put in place to safeguard the stakeholders.
     verification_status: verified
     verification_note: "DRAFT — The PDF is a UGC Uniform Policy document. Its Foreword says final guidelines are still to be developed, so this document is not labelled as final."
+    excerpts:
+      - provision_page_paragraph: "Foreword, PDF page 3"
+        stored_excerpt: >-
+          A dedicated task force has been constituted to develop comprehensive and final
+          guidelines in due course. Meanwhile, the Uniform Policy on Mental Health &
+          Well-being for HEIs, is put in place to safeguard the stakeholders.
+      - provision_page_paragraph: "Section 2.4, PDF page 18"
+        stored_excerpt: >-
+          Apart from conducting screening to identify emotional, psychological, social,
+          academic or behavioural concerns, the Centres will help in the creation of an
+          inclusive and engaging educational environment that promotes learning and
+          flourishing.
+      - provision_page_paragraph: "Section 3.1-3.4, PDF pages 22-23"
+        stored_excerpt: >-
+          Students identified at moderate or high-risk must be immediately referred to MHP
+          or emergency services for adequate support and aid. * Note for Emergency
+          Situations: Institutes may share relevant information with mental health providers
+          or emergency services without prior consent if there is an imminent threat to the
+          student's safety.
+      - provision_page_paragraph: "Section 3.4, PDF page 23"
+        stored_excerpt: >-
+          3.4 Post-Crisis Support & Reintegration — Provide structured follow-up counselling
+          (minimum three sessions). Develop a reintegration plan to help the student return
+          to academics safely. Offer peer or faculty mentorship support. Ensure monitoring
+          for recurring distress.
 
   - source_id: dpdp-rules
     title: "Digital Personal Data Protection Rules, 2025"
@@ -85,6 +184,35 @@ entries:
       Gazette.
     verification_status: verified
     verification_note: "The PDF is the notification for the Digital Personal Data Protection Rules, 2025, G.S.R. 846(E), dated 13 November 2025. Rule 1(2)-(4) records each cited rule group's commencement."
+    excerpts:
+      - provision_page_paragraph: "Notification date and Rule 1(2)-(4), PDF page 24"
+        stored_excerpt: >-
+          New Delhi, the 13th November, 2025. G.S.R. 846(E). (2) Rules 1, 2 and 17 to 21
+          shall come into force on the date of their
+          publication in the Official Gazette. (3) Rule 4 shall come into force one year
+          after the date of publication of this Gazette. (4) Rules 3, 5 to 16, 22 and 23
+          shall come into force eighteen months after the date of publication of this
+          Gazette.
+      - provision_page_paragraph: "Rule 3, PDF pages 24-25"
+        stored_excerpt: >-
+          The notice given by the Data Fiduciary to the Data Principal shall— (a) be
+          presented and be understandable independently of any other information that
+          has been, is or may be made available by such Data Fiduciary; (b) give, in clear
+          and plain language, a fair account of the details necessary to enable the Data
+          Principal to give specific and informed consent for the processing of her personal
+          data, which shall include, at the minimum, — (i) an itemised description of such
+          personal data; and (ii) the specified purpose or purposes of, and specific
+          description of the goods or services to be provided or uses to be enabled by,
+          such processing; and
+      - provision_page_paragraph: "Rule 6(1), PDF page 26"
+        stored_excerpt: >-
+          6. Reasonable security safeguards. — (1) A Data Fiduciary shall protect personal
+          data in its possession or under its control, including in respect of any processing
+          undertaken by it or on its behalf by a Data Processor, by taking reasonable security
+          safeguards to prevent personal data breach, which shall include, at the minimum,
+          — (a) appropriate data security measures, such as securing of personal data through
+          encryption, obfuscation, masking or the use of virtual tokens mapped to that personal
+          data;
 
   - source_id: who-live-life
     title: "Live Life: An implementation guide for suicide prevention in countries"
@@ -101,6 +229,21 @@ entries:
       and care that they need.
     verification_status: verified
     verification_note: "The PDF identifies the WHO 2021 publication Live Life: An implementation guide for suicide prevention in countries. The exact WHAT? text was found on PDF page 89."
+    excerpts:
+      - provision_page_paragraph: "Part B, 'Early identify...' WHAT?, PDF page 89 (printed page 75)"
+        stored_excerpt: >-
+          Early identification, assessment, management and follow-up ensure that people
+          who are at risk of suicide, or who have attempted suicide, receive the support
+          and care that they need.
+      - provision_page_paragraph: "Part B, 'Early identify...' WHY?, PDF page 90 (printed page 76)"
+        stored_excerpt: >-
+          Prompt and systematic follow-up care is essential as this has been shown to
+          reduce suicides and suicide attempts following discharge.
+      - provision_page_paragraph: "Part B, 'Early identify...' HOW?, PDF page 91 (printed page 77)"
+        stored_excerpt: >-
+          Create uniform referral documentation and agree on pathways, procedures and
+          standards for making referrals between all departments and sectors in the care
+          pathway.
 
   - source_id: tele-manas-pib
     title: "Union Health Ministry to Observe World Mental Health Day 2026, Reaffirming Commitment to Accessible, Inclusive and People-Centred Mental Healthcare"
@@ -120,6 +263,52 @@ entries:
       and support.
     verification_status: verified
     verification_note: "The PDF is an official PIB release dated 9 October 2026 and prints the exact PIB URL. The exact 14416 statement was found on PDF page 1."
+    excerpts:
+      - provision_page_paragraph: "Release title and helpline statement, PDF page 1"
+        stored_excerpt: >-
+          At the heart of India's efforts to improve access to mental healthcare is
+          Tele MANAS (Tele Mental Health Assistance and Networking Across States),
+          which has emerged as an important pillar of the country's mental healthcare
+          delivery system. Through its national toll-free helpline 14416, Tele-MANAS
+          is providing free, confidential and round-the-clock mental health counselling
+          and support.
+      - provision_page_paragraph: "Tele-MANAS access and referral statement, PDF page 2"
+        stored_excerpt: >-
+          Through 14416, individuals experiencing emotional distress, anxiety, stress,
+          sleep-related concerns or other mental health challenges can connect with trained
+          counsellors without having to travel to a healthcare facility for initial support.
+          Available 24 hours a day, seven days a week, and supported by multilingual
+          services, the helpline makes it easier for people to seek help at a time and place
+          convenient to them.
+      - provision_page_paragraph: "Continuum and primary-care statement, PDF page 4"
+        stored_excerpt: >-
+          Together, these initiatives are strengthening a continuum of mental healthcare
+          that connects community awareness, primary healthcare, district-level services
+          and digital counselling platforms.
+
+  - source_id: erss-112
+    title: "Status of implementation of Emergency Response Support System (ERSS)"
+    issuer: "Press Information Bureau"
+    publication_date: 2020-02-04
+    date_accessed: 2026-12-14
+    url: "https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=1601844&reg=48&lang=2"
+    local_pdf_path: "sources/pdfs/erss-112.pdf"
+    source_type: emergency_service
+    provision_page_paragraph: "Release title and ERSS statement, PDF page 1"
+    stored_excerpt: >-
+      ERSS seeks to enable a pan-India, single, internationally recognized number
+      i.e. 112 based emergency response mechanism for various emergencies,
+      including police, medical and fire, with computer-aided dispatch of field
+      resources.
+    verification_status: verified
+    verification_note: "The official PIB release dated 4 February 2020 states that ERSS uses 112 for police, medical and fire emergencies. Exact text was found on PDF page 1."
+    excerpts:
+      - provision_page_paragraph: "Release title and ERSS statement, PDF page 1"
+        stored_excerpt: >-
+          ERSS seeks to enable a pan-India, single, internationally recognized number
+          i.e. 112 based emergency response mechanism for various emergencies,
+          including police, medical and fire, with computer-aided dispatch of field
+          resources.
 
 helpline_search:
   number: "14416"

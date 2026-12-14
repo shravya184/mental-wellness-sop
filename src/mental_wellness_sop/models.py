@@ -65,6 +65,13 @@ class VerificationStatus(str, Enum):
     BLOCKED = "blocked"
 
 
+class SourceExcerpt(StrictModel):
+    """One exact stored excerpt with its provision and PDF page."""
+
+    provision_page_paragraph: str = Field(min_length=1)
+    stored_excerpt: str = Field(min_length=1)
+
+
 class SourceRegistryEntry(StrictModel):
     """Metadata and verification state for one stored source."""
 
@@ -78,6 +85,7 @@ class SourceRegistryEntry(StrictModel):
     source_type: SourceType
     provision_page_paragraph: str | None = None
     stored_excerpt: str | None = None
+    excerpts: list[SourceExcerpt] = Field(default_factory=list)
     verification_status: VerificationStatus = VerificationStatus.UNVERIFIED
     verification_note: str | None = None
 
@@ -86,10 +94,13 @@ class SourceRegistryEntry(StrictModel):
         if self.verification_status is VerificationStatus.VERIFIED:
             if self.publication_date is None:
                 raise ValueError("A verified source requires a publication date")
-            if not self.stored_excerpt or not self.stored_excerpt.strip():
-                raise ValueError("A verified source requires a stored excerpt")
-            if not self.provision_page_paragraph:
-                raise ValueError("A verified source requires a provision/page/paragraph")
+            if not self.excerpts:
+                if not self.stored_excerpt or not self.stored_excerpt.strip():
+                    raise ValueError("A verified source requires a stored excerpt")
+                if not self.provision_page_paragraph:
+                    raise ValueError(
+                        "A verified source requires a provision/page/paragraph"
+                    )
         if self.verification_status is VerificationStatus.BLOCKED and not self.verification_note:
             raise ValueError("A blocked source requires a verification note")
         return self
@@ -266,6 +277,7 @@ class FindingCategory(str, Enum):
     METHOD_DETAILS = "method_details"
     MISSING_EMERGENCY_ROUTE = "missing_emergency_route"
     PERSONAL_DATA = "personal_data"
+    CAMPUS_EMERGENCY_CONTACT = "campus_emergency_contact"
     CITATION_MISSING = "citation_missing"
     ACTIONABILITY = "actionability"
     ROLE_CLARITY = "role_clarity"
@@ -301,11 +313,18 @@ class CitationVerificationResult(StrictModel):
     verified_claim_ids: list[str] = Field(default_factory=list)
     unsupported_claim_ids: list[str] = Field(default_factory=list)
     findings: list[AgentFinding] = Field(default_factory=list)
+    uncited_text: list[str] = Field(default_factory=list)
+    duplicate_chapter_ids: list[int] = Field(default_factory=list)
+    human_review_claim_ids: list[str] = Field(default_factory=list)
 
     @computed_field
     @property
     def all_supported(self) -> bool:
-        return not self.unsupported_claim_ids
+        return (
+            not self.unsupported_claim_ids
+            and not self.uncited_text
+            and not self.duplicate_chapter_ids
+        )
 
 
 class SafetyReviewResult(StrictModel):

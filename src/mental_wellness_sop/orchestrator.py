@@ -340,12 +340,12 @@ class Orchestrator:
 
             if step is WorkflowStep.VERIFY:
                 results = {}
-                for chapter, draft in drafts.items():
-                    result = CitationVerifier(
-                        self.provider,
-                        registry,
-                        self.prompts_dir,
-                    ).verify(draft)
+                verification_results = CitationVerifier(
+                    self.provider,
+                    registry,
+                    self.prompts_dir,
+                ).verify_all(list(drafts.values()))
+                for chapter, result in verification_results.items():
                     results[str(chapter.value)] = result.model_dump(
                         mode="json",
                         exclude={"all_supported"},
@@ -363,7 +363,11 @@ class Orchestrator:
                     result = SafetyReviewer(
                         self.provider,
                         self.prompts_dir,
-                    ).review(chapter, draft.markdown)
+                    ).review(
+                        chapter,
+                        draft.markdown,
+                        [claim.claim_text for claim in draft.claims],
+                    )
                     results[str(chapter.value)] = result.model_dump(
                         mode="json",
                         exclude={"release_blocked"},
@@ -556,7 +560,10 @@ class Orchestrator:
 
         for chapter_key in expected_keys:
             chapter = document_chapters.get(chapter_key)
-            if chapter and "UNVERIFIED GAP" in chapter.get("markdown", ""):
+            if chapter and (
+                "UNVERIFIED GAP: No VERIFIED source support"
+                in chapter.get("markdown", "")
+            ):
                 blocked_chapters.add(chapter_key)
             citation = citation_results.get(chapter_key)
             if citation and citation.get("unsupported_claim_ids"):
@@ -572,7 +579,10 @@ class Orchestrator:
             chapter = document_chapters.get(chapter_key)
             if chapter is None:
                 chapter_reasons.append("Chapter missing from document")
-            elif "UNVERIFIED GAP" in chapter.get("markdown", ""):
+            elif (
+                "UNVERIFIED GAP: No VERIFIED source support"
+                in chapter.get("markdown", "")
+            ):
                 chapter_reasons.append("No VERIFIED source support")
 
             citation = citation_results.get(chapter_key)

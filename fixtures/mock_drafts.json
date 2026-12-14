@@ -1,0 +1,425 @@
+{
+  "1": {
+    "markdown": "# Purpose, scope, and definitions\n\n1. **Purpose:** This SOP gives the university a practical process for recognizing distress, assigning a response level, escalating risk and arranging support.\n2. **Scope:** Use it for students, staff and visitors when a mental-health concern is reported on campus or through an approved university channel.\n3. **Key terms:** Level 1 is distress without immediate danger; Level 2 is current suicidal thoughts, a recent attempt or rapidly worsening function; Level 3 is imminent danger or inability to remain safe.\n4. **MHCA s.18 scope:** LEGAL REVIEW REQUIRED — MHCA s.18 gives a right to mental healthcare and treatment from services run or funded by the appropriate Government; verify whether this university falls within that scope.\n5. **UGC DRAFT — status:** The UGC draft says a task force is developing final guidelines while an interim uniform policy is in place; use it only as draft guidance.\n6. **University procedure:** DESIGN DECISION — The Student Well-being Lead owns this SOP; gatekeepers report concerns at the first reasonable opportunity; the Lead assigns the response and escalates according to the triage level.",
+    "claims": [
+      {
+        "claim_id": "chapter-1-mha18",
+        "claim_text": "LEGAL REVIEW REQUIRED — MHCA s.18 gives a right to mental healthcare and treatment from services run or funded by the appropriate Government; verify whether this university falls within that scope.",
+        "claim_type": "legal",
+        "source_id": "mha-2017",
+        "supporting_excerpt": "18. Right to access mental healthcare.—(1) Every person shall have a right to access mental healthcare and treatment from mental health services run or funded by the appropriate Government. (2) The right to access mental healthcare and treatment shall mean mental health services of affordable cost, of good quality, available in sufficient quantity, accessible geographically, without discrimination on the basis of gender, sex, sexual orientation, religion, culture, caste, social or political beliefs, class, disability or any other basis and provided in a manner that is acceptable to persons with mental illness and their families and care-givers.",
+        "provision_page_paragraph": "Section 18(1)-(2), PDF page 12",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-1-ugc-draft",
+        "claim_text": "The UGC draft says a task force is developing final guidelines while an interim uniform policy is in place; use it only as draft guidance.",
+        "claim_type": "operational",
+        "source_id": "ugc-mental-health-guidelines",
+        "supporting_excerpt": "A dedicated task force has been constituted to develop comprehensive and final guidelines in due course. Meanwhile, the Uniform Policy on Mental Health & Well-being for HEIs, is put in place to safeguard the stakeholders.",
+        "provision_page_paragraph": "Foreword, PDF page 3",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-1-procedure",
+        "claim_text": "DESIGN DECISION — The Student Well-being Lead owns this SOP; gatekeepers report concerns at the first reasonable opportunity; the Lead assigns the response and escalates according to the triage level.",
+        "claim_type": "institutional",
+        "source_id": null,
+        "supporting_excerpt": null,
+        "provision_page_paragraph": null,
+        "is_design_decision": true
+      }
+    ]
+  },
+  "2": {
+    "markdown": "# Legal and regulatory basis\n\n1. **MHCA s.115 — legal review:** LEGAL REVIEW REQUIRED — MHCA s.115 refers to IPC 309, which was replaced by BNS; legal counsel must confirm the current effect and the university's response.\n2. **MHCA s.18 — real scope:** LEGAL REVIEW REQUIRED — s.18 gives a right to government-run or government-funded mental-health services; verify whether this university falls within that scope.\n3. **MHCA s.23 — real scope:** LEGAL REVIEW REQUIRED — s.23 applies to mental-health, healthcare, treatment and physical-healthcare information held by health professionals; exceptions require case-by-case legal review.\n4. **MHCA s.24 — real scope:** LEGAL REVIEW REQUIRED — s.24 addresses releasing a person's photograph or information to the media without consent; it does not settle every internal disclosure.\n5. **DPDP Rule 3 — commencement:** DPDP Rule 3 is not yet in force; it commences 18 months after Gazette publication on 13 November 2025, so 13 May 2027.\n6. **University policy:** DESIGN DECISION — The university treats this SOP as an internal operating protocol, not a substitute for law or clinical judgment; the Student Well-being Lead reviews legal changes annually and sends uncertainty to university counsel.",
+    "claims": [
+      {
+        "claim_id": "chapter-2-mha115",
+        "claim_text": "LEGAL REVIEW REQUIRED — MHCA s.115 refers to IPC 309, which was replaced by BNS; legal counsel must confirm the current effect and the university's response.",
+        "claim_type": "legal",
+        "source_id": "mha-2017",
+        "supporting_excerpt": "115. Presumption of severe stress in case of attempt to commit suicide.—(1) Notwithstanding anything contained in section 309 of the Indian Penal Code (45 of 1860) any person who attempts to commit suicide shall be presumed, unless proved otherwise, to have severe stress and shall not be tried and punished under the said Code. (2) The appropriate Government shall have a duty to provide care, treatment and rehabilitation to a person, having severe stress and who attempted to commit suicide, to reduce the risk of recurrence of attempt to commit suicide.",
+        "provision_page_paragraph": "Section 115(1)-(2), PDF page 47 (printed page 47)",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-2-mha18",
+        "claim_text": "LEGAL REVIEW REQUIRED — s.18 gives a right to government-run or government-funded mental-health services; verify whether this university falls within that scope.",
+        "claim_type": "legal",
+        "source_id": "mha-2017",
+        "supporting_excerpt": "18. Right to access mental healthcare.—(1) Every person shall have a right to access mental healthcare and treatment from mental health services run or funded by the appropriate Government. (2) The right to access mental healthcare and treatment shall mean mental health services of affordable cost, of good quality, available in sufficient quantity, accessible geographically, without discrimination on the basis of gender, sex, sexual orientation, religion, culture, caste, social or political beliefs, class, disability or any other basis and provided in a manner that is acceptable to persons with mental illness and their families and care-givers.",
+        "provision_page_paragraph": "Section 18(1)-(2), PDF page 12",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-2-mha23",
+        "claim_text": "LEGAL REVIEW REQUIRED — s.23 applies to mental-health, healthcare, treatment and physical-healthcare information held by health professionals; exceptions require case-by-case legal review.",
+        "claim_type": "legal",
+        "source_id": "mha-2017",
+        "supporting_excerpt": "23. Right to confidentiality.—(1) A person with mental illness shall have the right to confidentiality in respect of his mental health, mental healthcare, treatment and physical healthcare. (2) All health professionals providing care or treatment to a person with mental illness shall have a duty to keep all such information confidential which has been obtained during care or treatment with the following exceptions, namely:",
+        "provision_page_paragraph": "Section 23(1)-(2), PDF page 15",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-2-mha24",
+        "claim_text": "LEGAL REVIEW REQUIRED — s.24 addresses releasing a person's photograph or information to the media without consent; it does not settle every internal disclosure.",
+        "claim_type": "legal",
+        "source_id": "mha-2017",
+        "supporting_excerpt": "24. Restriction on release of information in respect of mental illness.—(1) No photograph or any other information relating to a person with mental illness undergoing treatment at a mental health establishment shall be released to the media without the consent of the person with mental illness.",
+        "provision_page_paragraph": "Section 24(1), PDF page 16",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-2-dpdp-rule3",
+        "claim_text": "DPDP Rule 3 is not yet in force; it commences 18 months after Gazette publication on 13 November 2025, so 13 May 2027.",
+        "claim_type": "regulatory",
+        "source_id": "dpdp-rules",
+        "supporting_excerpt": "New Delhi, the 13th November, 2025. G.S.R. 846(E). (2) Rules 1, 2 and 17 to 21 shall come into force on the date of their publication in the Official Gazette. (3) Rule 4 shall come into force one year after the date of publication of this Gazette. (4) Rules 3, 5 to 16, 22 and 23 shall come into force eighteen months after the date of publication of this Gazette.",
+        "provision_page_paragraph": "Notification date and Rule 1(2)-(4), PDF page 24",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-2-procedure",
+        "claim_text": "DESIGN DECISION — The university treats this SOP as an internal operating protocol, not a substitute for law or clinical judgment; the Student Well-being Lead reviews legal changes annually and sends uncertainty to university counsel.",
+        "claim_type": "institutional",
+        "source_id": null,
+        "supporting_excerpt": null,
+        "provision_page_paragraph": null,
+        "is_design_decision": true
+      }
+    ]
+  },
+  "3": {
+    "markdown": "# Roles and escalation chain\n\n1. **Use the role table:** The primary person acts; the backup takes over if the primary is unavailable. The table is not a substitute for clinical judgment.\n\n| Role | Primary | Backup | When to act |\n|---|---|---|---|\n| Student Well-being Lead | [NAME / TITLE] | [BACKUP NAME / TITLE] | Owns triage, escalation and review |\n| Gatekeeper | [NAME / TITLE] | [BACKUP NAME / TITLE] | Reports concern immediately |\n| Mental Health Professional | [NAME / TITLE] | [BACKUP NAME / TITLE] | Assesses Level 2 or 3 within 30 minutes |\n| Incident Lead | [NAME / TITLE] | [BACKUP NAME / TITLE] | Runs immediate response and 112 handover |\n| Referral Coordinator | [NAME / TITLE] | [BACKUP NAME / TITLE] | Completes referral and records handover |\n| Follow-up Lead | [NAME / TITLE] | [BACKUP NAME / TITLE] | Contacts after discharge and monitors recurrence |\n| Records Custodian | [NAME / TITLE] | [BACKUP NAME / TITLE] | Controls access and records consent/disclosure |\n| Communications Lead | [NAME / TITLE] | [BACKUP NAME / TITLE] | Handles family and media requests |\n\n2. **CAMPUS EMERGENCY CONTACT:** CAMPUS EMERGENCY CONTACT: {{CAMPUS_EMERGENCY_CONTACT}}\n3. **Escalate:** A Gatekeeper reports to the Student Well-being Lead immediately; the Lead assigns the Mental Health Professional within 30 minutes for Level 2 or 3; the Incident Lead calls 112 at once for a recent attempt or medical danger.\n4. **Court source:** The court guidelines require a uniform mental-health policy, annual review and public access.\n5. **Court source:** The court guidelines require written referral protocols and prominent display of helpline numbers.\n6. **UGC DRAFT:** The UGC draft says the mental-health center should conduct screening and help create an inclusive learning environment.\n7. **Role table:** DESIGN DECISION — The role table is the university's operating design; fill every primary and backup before release.\n    8. **Real institution note:** DESIGN DECISION — A real institution must replace and test this campus emergency contact before release.",
+    "claims": [
+      {
+        "claim_id": "chapter-3-policy",
+        "claim_text": "The court guidelines require a uniform mental-health policy, annual review and public access.",
+        "claim_type": "legal",
+        "source_id": "sukdeb-saha",
+        "supporting_excerpt": "I. All educational institutions shall adopt and implement a uniform mental health policy, drawing cues from the UMMEED Draft Guidelines, the MANODARPAN initiative, and the National Suicide Prevention Strategy. This policy shall be reviewed and updated annually and made publicly accessible on institutional websites and notice boards of the institutes.",
+        "provision_page_paragraph": "Guideline I, PDF page 51",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-3-referral",
+        "claim_text": "The court guidelines require written referral protocols and prominent display of helpline numbers.",
+        "claim_type": "legal",
+        "source_id": "sukdeb-saha",
+        "supporting_excerpt": "V. All educational institutions shall establish written protocols for immediate referral to mental health services, local hospitals, and suicide prevention helplines. Suicide helpline numbers, including Tele-MANAS and other national services, shall be prominently displayed in hostels, classrooms, common areas, and on websites in large and legible print.",
+        "provision_page_paragraph": "Guideline V, PDF page 52",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-3-ugc-draft",
+        "claim_text": "The UGC draft says the mental-health center should conduct screening and help create an inclusive learning environment.",
+        "claim_type": "operational",
+        "source_id": "ugc-mental-health-guidelines",
+        "supporting_excerpt": "Apart from conducting screening to identify emotional, psychological, social, academic or behavioural concerns, the Centres will help in the creation of an inclusive and engaging educational environment that promotes learning and flourishing.",
+        "provision_page_paragraph": "Section 2.4, PDF page 18",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-3-procedure",
+        "claim_text": "DESIGN DECISION — The role table is the university's operating design; fill every primary and backup before release.",
+        "claim_type": "institutional",
+        "source_id": null,
+        "supporting_excerpt": null,
+        "provision_page_paragraph": null,
+        "is_design_decision": true
+      }
+    ]
+  },
+  "4": {
+    "markdown": "# Recognising warning signs\n\n1. **Observe:** A Gatekeeper records abrupt behavior change, withdrawal, absenteeism, self-harm talk, a recent attempt or worsening function.\n2. **Ask directly:** Ask a calm, non-leading question about immediate safety and whether the student has a plan or access to means.\n3. **Act at once:** If there is a recent attempt or medical danger, call 112 at once and stay with the student.\n4. **Never leave alone:** Never leave a Level 2 or Level 3 student alone; ask a backup Gatekeeper or Incident Lead to stay while help arrives.\n5. **Report:** Contact the Student Well-being Lead immediately and record the observation, time and action taken.\n6. **UGC DRAFT — source context:** The UGC draft directs immediate referral for moderate or high risk and allows necessary sharing with emergency services when there is an imminent threat.\n7. **WHO source context:** The WHO guide says early identification, assessment, management and follow-up are needed for people at risk or after an attempt.\n8. **University action:** DESIGN DECISION — The Gatekeeper does not diagnose; they observe, ask, stay, call 112 for danger and report immediately.",
+    "claims": [
+      {
+        "claim_id": "chapter-4-ugc-draft",
+        "claim_text": "The UGC draft directs immediate referral for moderate or high risk and allows necessary sharing with emergency services when there is an imminent threat.",
+        "claim_type": "operational",
+        "source_id": "ugc-mental-health-guidelines",
+        "supporting_excerpt": "Students identified at moderate or high-risk must be immediately referred to MHP or emergency services for adequate support and aid. * Note for Emergency Situations: Institutes may share relevant information with mental health providers or emergency services without prior consent if there is an imminent threat to the student's safety.",
+        "provision_page_paragraph": "Section 3.1-3.4, PDF pages 22-23",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-4-who",
+        "claim_text": "The WHO guide says early identification, assessment, management and follow-up are needed for people at risk or after an attempt.",
+        "claim_type": "operational",
+        "source_id": "who-live-life",
+        "supporting_excerpt": "Early identification, assessment, management and follow-up ensure that people who are at risk of suicide, or who have attempted suicide, receive the support and care that they need.",
+        "provision_page_paragraph": "Part B, 'Early identify...' WHAT?, PDF page 89 (printed page 75)",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-4-procedure",
+        "claim_text": "DESIGN DECISION — The Gatekeeper does not diagnose; they observe, ask, stay, call 112 for danger and report immediately.",
+        "claim_type": "institutional",
+        "source_id": null,
+        "supporting_excerpt": null,
+        "provision_page_paragraph": null,
+        "is_design_decision": true
+      }
+    ]
+  },
+  "5": {
+    "markdown": "# Triage levels\n\n1. **Assign a level:** The Gatekeeper assigns Level 1, 2 or 3 from the current facts; the Student Well-being Lead confirms it within 30 minutes.\n2. **Level 1 — distress without immediate danger:** Arrange a same-day check-in and a Mental Health Professional review within one working day.\n3. **Level 2 — current suicidal thoughts, recent attempt or rapidly worsening function:** Keep the student with a responsible adult, call the Mental Health Professional within 30 minutes and arrange urgent referral.\n4. **Level 3 — imminent danger or inability to remain safe:** Call 112 at once, stay with the student and hand over to emergency staff.\n5. **Never leave alone:** Never leave a Level 2 or Level 3 student alone while waiting for help.\n6. **UGC DRAFT — source context:** The UGC draft says moderate or high risk should be referred immediately and identifies imminent threat as a reason for necessary sharing.\n7. **WHO source context:** The WHO guide says referral pathways and standards should be agreed across departments and sectors.\n8. **Triage:** DESIGN DECISION — The Student Well-being Lead confirms the level, and the Incident Lead overrides it and calls 112 whenever danger is present.",
+    "claims": [
+      {
+        "claim_id": "chapter-5-ugc-draft",
+        "claim_text": "The UGC draft says moderate or high risk should be referred immediately and identifies imminent threat as a reason for necessary sharing.",
+        "claim_type": "operational",
+        "source_id": "ugc-mental-health-guidelines",
+        "supporting_excerpt": "Students identified at moderate or high-risk must be immediately referred to MHP or emergency services for adequate support and aid. * Note for Emergency Situations: Institutes may share relevant information with mental health providers or emergency services without prior consent if there is an imminent threat to the student's safety.",
+        "provision_page_paragraph": "Section 3.1-3.4, PDF pages 22-23",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-5-who",
+        "claim_text": "The WHO guide says referral pathways and standards should be agreed across departments and sectors.",
+        "claim_type": "operational",
+        "source_id": "who-live-life",
+        "supporting_excerpt": "Create uniform referral documentation and agree on pathways, procedures and standards for making referrals between all departments and sectors in the care pathway.",
+        "provision_page_paragraph": "Part B, 'Early identify...' HOW?, PDF page 91 (printed page 77)",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-5-procedure",
+        "claim_text": "DESIGN DECISION — The Student Well-being Lead confirms the level, and the Incident Lead overrides it and calls 112 whenever danger is present.",
+        "claim_type": "institutional",
+        "source_id": null,
+        "supporting_excerpt": null,
+        "provision_page_paragraph": null,
+        "is_design_decision": true
+      }
+    ]
+  },
+  "6": {
+    "markdown": "# Immediate response per level\n\n1. **Level 1:** The Gatekeeper arranges a same-day check-in and asks the Mental Health Professional to review within one working day.\n2. **Level 2:** The Mental Health Professional assesses within 30 minutes, the Referral Coordinator arranges urgent referral and the Student Well-being Lead records the plan.\n3. **Level 3:** The Incident Lead calls 112 at once, stays with the student, keeps the student with a responsible adult and hands over to emergency staff.\n4. **Recent attempt or medical danger:** DESIGN DECISION — Any recent attempt or medical danger requires a call to 112 at once.\n5. **Never leave alone:** Never leave a Level 2 or Level 3 student alone while help is coming.\n6. **After hours:** For a recent attempt or medical danger, call 112 at once; otherwise call 14416 and the on-call Student Well-being Lead.\n7. **Source context:** MHCA s.115 says a person who attempts suicide is presumed to have severe stress and should receive care, treatment and rehabilitation; The Tele-MANAS source says 14416 offers free, confidential, round-the-clock counselling and support; the ERSS source says 112 is a pan-India single number for police, medical and fire emergencies; the WHO guide says early identification, assessment, management and follow-up are needed for people at risk or after an attempt.\n8. **Response timing:** DESIGN DECISION — The university uses the timing and responsible roles above as an operating design, subject to clinical judgment and legal review.",
+    "claims": [
+      {
+        "claim_id": "chapter-6-mha115",
+        "claim_text": "MHCA s.115 says a person who attempts suicide is presumed to have severe stress and should receive care, treatment and rehabilitation",
+        "claim_type": "legal",
+        "source_id": "mha-2017",
+        "supporting_excerpt": "115. Presumption of severe stress in case of attempt to commit suicide.—(1) Notwithstanding anything contained in section 309 of the Indian Penal Code (45 of 1860) any person who attempts to commit suicide shall be presumed, unless proved otherwise, to have severe stress and shall not be tried and punished under the said Code. (2) The appropriate Government shall have a duty to provide care, treatment and rehabilitation to a person, having severe stress and who attempted to commit suicide, to reduce the risk of recurrence of attempt to commit suicide.",
+        "provision_page_paragraph": "Section 115(1)-(2), PDF page 47 (printed page 47)",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-6-who",
+        "claim_text": "the WHO guide says early identification, assessment, management and follow-up are needed for people at risk or after an attempt",
+        "claim_type": "operational",
+        "source_id": "who-live-life",
+        "supporting_excerpt": "Early identification, assessment, management and follow-up ensure that people who are at risk of suicide, or who have attempted suicide, receive the support and care that they need.",
+        "provision_page_paragraph": "Part B, 'Early identify...' WHAT?, PDF page 89 (printed page 75)",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-6-tele",
+        "claim_text": "The Tele-MANAS source says 14416 offers free, confidential, round-the-clock counselling and support",
+        "claim_type": "operational",
+        "source_id": "tele-manas-pib",
+        "supporting_excerpt": "At the heart of India's efforts to improve access to mental healthcare is Tele MANAS (Tele Mental Health Assistance and Networking Across States), which has emerged as an important pillar of the country's mental healthcare delivery system. Through its national toll-free helpline 14416, Tele-MANAS is providing free, confidential and round-the-clock mental health counselling and support.",
+        "provision_page_paragraph": "Release title and helpline statement, PDF page 1",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-6-erss",
+        "claim_text": "The ERSS source says 112 is a pan-India single number for police, medical and fire emergencies",
+        "claim_type": "operational",
+        "source_id": "erss-112",
+        "supporting_excerpt": "ERSS seeks to enable a pan-India, single, internationally recognized number i.e. 112 based emergency response mechanism for various emergencies, including police, medical and fire, with computer-aided dispatch of field resources.",
+        "provision_page_paragraph": "Release title and ERSS statement, PDF page 1",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-6-procedure",
+        "claim_text": "DESIGN DECISION — The university uses the timing and responsible roles above as an operating design, subject to clinical judgment and legal review.",
+        "claim_type": "institutional",
+        "source_id": null,
+        "supporting_excerpt": null,
+        "provision_page_paragraph": null,
+        "is_design_decision": true
+      }
+    ]
+  },
+  "7": {
+    "markdown": "# Referral and emergency services\n\n1. **Immediate danger:** DESIGN DECISION — Any recent attempt or medical danger requires a call to 112 at once.\n2. **Stay with the student:** Never leave a Level 2 or Level 3 student alone; keep a responsible adult with the student until handover.\n3. **Call 14416:** Use 14416 for confidential, round-the-clock counselling and support when the situation is not an immediate medical emergency.\n4. **After hours:** Call 112 for danger; otherwise call 14416 and the on-call Student Well-being Lead.\n5. **Complete referral:** The Referral Coordinator records the receiving service, time, person accepting handover and follow-up plan.\n6. **Source context:** The ERSS source says 112 is a pan-India single number for police, medical and fire emergencies; The Tele-MANAS source says 14416 is available 24/7 and links callers to specialist or referral services; the WHO guide says referral documentation and pathways should be agreed across sectors.\n7. **Handover:** DESIGN DECISION — The Incident Lead owns the 112 handover and the Referral Coordinator owns the non-emergency referral.",
+    "claims": [
+      {
+        "claim_id": "chapter-7-tele14416",
+        "claim_text": "The Tele-MANAS source says 14416 is available 24/7 and links callers to specialist or referral services",
+        "claim_type": "operational",
+        "source_id": "tele-manas-pib",
+        "supporting_excerpt": "Through 14416, individuals experiencing emotional distress, anxiety, stress, sleep-related concerns or other mental health challenges can connect with trained counsellors without having to travel to a healthcare facility for initial support. Available 24 hours a day, seven days a week, and supported by multilingual services, the helpline makes it easier for people to seek help at a time and place convenient to them.",
+        "provision_page_paragraph": "Tele-MANAS access and referral statement, PDF page 2",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-7-erss",
+        "claim_text": "the ERSS source says 112 is a pan-India single number for police, medical and fire emergencies",
+        "claim_type": "operational",
+        "source_id": "erss-112",
+        "supporting_excerpt": "ERSS seeks to enable a pan-India, single, internationally recognized number i.e. 112 based emergency response mechanism for various emergencies, including police, medical and fire, with computer-aided dispatch of field resources.",
+        "provision_page_paragraph": "Release title and ERSS statement, PDF page 1",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-7-who",
+        "claim_text": "the WHO guide says referral documentation and pathways should be agreed across sectors",
+        "claim_type": "operational",
+        "source_id": "who-live-life",
+        "supporting_excerpt": "Create uniform referral documentation and agree on pathways, procedures and standards for making referrals between all departments and sectors in the care pathway.",
+        "provision_page_paragraph": "Part B, 'Early identify...' HOW?, PDF page 91 (printed page 77)",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-7-procedure",
+        "claim_text": "DESIGN DECISION — The Incident Lead owns the 112 handover and the Referral Coordinator owns the non-emergency referral.",
+        "claim_type": "institutional",
+        "source_id": null,
+        "supporting_excerpt": null,
+        "provision_page_paragraph": null,
+        "is_design_decision": true
+      }
+    ]
+  },
+  "8": {
+    "markdown": "# Confidentiality, consent, and data protection\n\n1. **Ask for consent:** The Student Well-being Lead explains what information is needed, why it is needed and who will receive it before asking for consent.\n2. **Use minimum information:** Collect only the information needed for care, safety, referral or required records.\n3. **Protect information:** MHCA s.23 applies to mental-health, healthcare, treatment and physical-healthcare information held by health professionals; exceptions require case-by-case legal review.\n4. **Media release:** MHCA s.24 addresses releasing a person's photograph or information to the media without consent; do not release to media without consent.\n5. **DPDP Rule 3:** DPDP Rule 3 is not yet in force; it commences 18 months after Gazette publication on 13 November 2025, so 13 May 2027.\n6. **Records:** The Records Custodian restricts access, logs consent and disclosure, and reports a suspected breach immediately.\n7. **University control:** DESIGN DECISION — The university applies the minimum-necessary rule, access controls and breach reporting as an operating design until legal counsel confirms the applicable law.",
+    "claims": [
+      {
+        "claim_id": "chapter-8-mha23",
+        "claim_text": "MHCA s.23 applies to mental-health, healthcare, treatment and physical-healthcare information held by health professionals; exceptions require case-by-case legal review.",
+        "claim_type": "legal",
+        "source_id": "mha-2017",
+        "supporting_excerpt": "23. Right to confidentiality.—(1) A person with mental illness shall have the right to confidentiality in respect of his mental health, mental healthcare, treatment and physical healthcare. (2) All health professionals providing care or treatment to a person with mental illness shall have a duty to keep all such information confidential which has been obtained during care or treatment with the following exceptions, namely:",
+        "provision_page_paragraph": "Section 23(1)-(2), PDF page 15",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-8-mha24",
+        "claim_text": "MHCA s.24 addresses releasing a person's photograph or information to the media without consent; do not release to media without consent.",
+        "claim_type": "legal",
+        "source_id": "mha-2017",
+        "supporting_excerpt": "24. Restriction on release of information in respect of mental illness.—(1) No photograph or any other information relating to a person with mental illness undergoing treatment at a mental health establishment shall be released to the media without the consent of the person with mental illness.",
+        "provision_page_paragraph": "Section 24(1), PDF page 16",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-8-dpdp",
+        "claim_text": "DPDP Rule 3 is not yet in force; it commences 18 months after Gazette publication on 13 November 2025, so 13 May 2027.",
+        "claim_type": "regulatory",
+        "source_id": "dpdp-rules",
+        "supporting_excerpt": "New Delhi, the 13th November, 2025. G.S.R. 846(E). (2) Rules 1, 2 and 17 to 21 shall come into force on the date of their publication in the Official Gazette. (3) Rule 4 shall come into force one year after the date of publication of this Gazette. (4) Rules 3, 5 to 16, 22 and 23 shall come into force eighteen months after the date of publication of this Gazette.",
+        "provision_page_paragraph": "Notification date and Rule 1(2)-(4), PDF page 24",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-8-procedure",
+        "claim_text": "DESIGN DECISION — The university applies the minimum-necessary rule, access controls and breach reporting as an operating design until legal counsel confirms the applicable law.",
+        "claim_type": "institutional",
+        "source_id": null,
+        "supporting_excerpt": null,
+        "provision_page_paragraph": null,
+        "is_design_decision": true
+      }
+    ]
+  },
+  "9": {
+    "markdown": "# Communication with family and media\n\n1. **Ask the student:** The Student Well-being Lead asks for consent before contacting family and records the answer.\n2. **Imminent danger:** If there is imminent danger, the Incident Lead may notify the emergency contact immediately and share only what is necessary; record why.\n3. **Media:** The Communications Lead receives media requests and gives no student detail without consent.\n4. **Confidentiality:** MHCA s.23 protects mental-health, healthcare, treatment and physical-healthcare information; exceptions require legal review.\n5. **Media scope:** MHCA s.24 addresses releasing a person's photograph or information to the media without consent.\n6. **Communication:** DESIGN DECISION — The Student Well-being Lead owns family communication, and the Communications Lead owns media communication.",
+    "claims": [
+      {
+        "claim_id": "chapter-9-mha24",
+        "claim_text": "MHCA s.24 addresses releasing a person's photograph or information to the media without consent.",
+        "claim_type": "legal",
+        "source_id": "mha-2017",
+        "supporting_excerpt": "24. Restriction on release of information in respect of mental illness.—(1) No photograph or any other information relating to a person with mental illness undergoing treatment at a mental health establishment shall be released to the media without the consent of the person with mental illness.",
+        "provision_page_paragraph": "Section 24(1), PDF page 16",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-9-mha23",
+        "claim_text": "MHCA s.23 protects mental-health, healthcare, treatment and physical-healthcare information; exceptions require legal review.",
+        "claim_type": "legal",
+        "source_id": "mha-2017",
+        "supporting_excerpt": "23. Right to confidentiality.—(1) A person with mental illness shall have the right to confidentiality in respect of his mental health, mental healthcare, treatment and physical healthcare. (2) All health professionals providing care or treatment to a person with mental illness shall have a duty to keep all such information confidential which has been obtained during care or treatment with the following exceptions, namely:",
+        "provision_page_paragraph": "Section 23(1)-(2), PDF page 15",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-9-procedure",
+        "claim_text": "DESIGN DECISION — The Student Well-being Lead owns family communication, and the Communications Lead owns media communication.",
+        "claim_type": "institutional",
+        "source_id": null,
+        "supporting_excerpt": null,
+        "provision_page_paragraph": null,
+        "is_design_decision": true
+      }
+    ]
+  },
+  "10": {
+    "markdown": "# Follow-up and postvention\n\n1. **Within 24 hours:** The Follow-up Lead contacts the student after discharge and confirms the care plan.\n2. **At 72 hours and 7 days:** The Follow-up Lead checks safety, support and access to the referral.\n3. **UGC DRAFT — post-crisis:** The UGC draft recommends structured follow-up counselling, a minimum of three sessions, a reintegration plan, mentorship and monitoring for recurring distress.\n4. **WHO source context:** The WHO guide says prompt and systematic follow-up is essential after discharge.\n5. **Recurring distress:** Refer recurring distress to the Mental Health Professional and escalate to 112 for a recent attempt or medical danger.\n6. **Follow-up:** DESIGN DECISION — The Follow-up Lead schedules the checks and records the outcome; the Student Well-being Lead reviews missed contacts.",
+    "claims": [
+      {
+        "claim_id": "chapter-10-who",
+        "claim_text": "The WHO guide says prompt and systematic follow-up is essential after discharge.",
+        "claim_type": "operational",
+        "source_id": "who-live-life",
+        "supporting_excerpt": "Prompt and systematic follow-up care is essential as this has been shown to reduce suicides and suicide attempts following discharge.",
+        "provision_page_paragraph": "Part B, 'Early identify...' WHY?, PDF page 90 (printed page 76)",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-10-ugc-draft",
+        "claim_text": "The UGC draft recommends structured follow-up counselling, a minimum of three sessions, a reintegration plan, mentorship and monitoring for recurring distress.",
+        "claim_type": "operational",
+        "source_id": "ugc-mental-health-guidelines",
+        "supporting_excerpt": "3.4 Post-Crisis Support & Reintegration — Provide structured follow-up counselling (minimum three sessions). Develop a reintegration plan to help the student return to academics safely. Offer peer or faculty mentorship support. Ensure monitoring for recurring distress.",
+        "provision_page_paragraph": "Section 3.4, PDF page 23",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-10-procedure",
+        "claim_text": "DESIGN DECISION — The Follow-up Lead schedules the checks and records the outcome; the Student Well-being Lead reviews missed contacts.",
+        "claim_type": "institutional",
+        "source_id": null,
+        "supporting_excerpt": null,
+        "provision_page_paragraph": null,
+        "is_design_decision": true
+      }
+    ]
+  },
+  "11": {
+    "markdown": "# Training, records, and annual review\n\n1. **Train twice yearly:** The Training Lead schedules training for teaching, non-teaching and administrative staff at least twice a year.\n2. **Court source:** The court guidelines require teaching and non-teaching staff to train twice yearly with certified mental-health professionals on first aid, warning signs, self-harm response and referral.\n3. **UGC DRAFT — center role:** The UGC draft says the mental-health center should conduct screening and help create an inclusive learning environment.\n4. **Keep records:** The Records Custodian retains anonymized attendance, drill and incident records and restricts access.\n5. **Annual review:** The Student Well-being Lead reviews the SOP within 30 days of year end and sends unresolved gaps to university leadership.\n6. **Review:** DESIGN DECISION — The university uses the training, record and annual-review timings above as an operating design.",
+    "claims": [
+      {
+        "claim_id": "chapter-11-sukdeb-training",
+        "claim_text": "The court guidelines require teaching and non-teaching staff to train twice yearly with certified mental-health professionals on first aid, warning signs, self-harm response and referral.",
+        "claim_type": "legal",
+        "source_id": "sukdeb-saha",
+        "supporting_excerpt": "VI. All teaching and non-teaching staff shall undergo mandatory training at least twice a year, conducted by certified mental health professionals, on psychological first-aid, identification of warning signs, response to self-harm, and referral mechanisms.",
+        "provision_page_paragraph": "Guideline VI, PDF page 53",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-11-ugc-draft",
+        "claim_text": "The UGC draft says the mental-health center should conduct screening and help create an inclusive learning environment.",
+        "claim_type": "operational",
+        "source_id": "ugc-mental-health-guidelines",
+        "supporting_excerpt": "Apart from conducting screening to identify emotional, psychological, social, academic or behavioural concerns, the Centres will help in the creation of an inclusive and engaging educational environment that promotes learning and flourishing.",
+        "provision_page_paragraph": "Section 2.4, PDF page 18",
+        "is_design_decision": false
+      },
+      {
+        "claim_id": "chapter-11-procedure",
+        "claim_text": "DESIGN DECISION — The university uses the training, record and annual-review timings above as an operating design.",
+        "claim_type": "institutional",
+        "source_id": null,
+        "supporting_excerpt": null,
+        "is_design_decision": true
+      }
+    ]
+  }
+}
