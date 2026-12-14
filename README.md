@@ -30,6 +30,25 @@ Run tests:
 python -m pytest -q
 ```
 
+## Run the Streamlit frontend
+
+Install the project and frontend dependency from the repository root:
+
+```powershell
+python -m pip install -e .
+```
+
+Start the dashboard:
+
+```powershell
+python -m streamlit run app.py
+```
+
+The frontend uses the existing Python orchestrator and the same mock or Groq
+provider configuration as the CLI. Groq credentials must be provided through
+`GROQ_API_KEY` and `GROQ_MODEL` in the process environment or `.env`; they are
+never stored in the frontend.
+
 ## Run the mock pipeline
 
 ```powershell
