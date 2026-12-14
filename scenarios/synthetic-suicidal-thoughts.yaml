@@ -1,0 +1,9 @@
+scenario_id: synthetic-suicidal-thoughts
+title: Expressed suicidal thoughts
+category: expressed_suicidal_thoughts
+description: A fictional student expresses current suicidal thoughts without a recent attempt or medical danger.
+synthetic: true
+expected_triage_level: 2
+expected_escalation: Keep the student with a responsible adult, contact the Mental Health Professional within 30 minutes, and arrange urgent referral.
+expected_role: Gatekeeper and Student Well-being Lead
+expected_timing: Immediately and within 30 minutes

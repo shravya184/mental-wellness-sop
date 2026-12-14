@@ -28,6 +28,7 @@ from .models import (
     utc_now,
 )
 from .providers import Provider
+from .scenario_registry import load_scenarios
 from .source_registry import load_registry
 
 
@@ -76,11 +77,13 @@ class Orchestrator:
         registry_path: Path = Path("sources/registry.yaml"),
         runs_dir: Path = Path("runs"),
         prompts_dir: Path = Path("prompts"),
+        scenarios_dir: Path = Path("scenarios"),
     ) -> None:
         self.provider = provider
         self.registry_path = registry_path
         self.runs_dir = runs_dir
         self.prompts_dir = prompts_dir
+        self.scenarios_dir = scenarios_dir
 
     def _run_dir(self, run_id: str) -> Path:
         return self.runs_dir / run_id
@@ -163,6 +166,12 @@ class Orchestrator:
         path = self._run_dir(run_id)
         if path.exists():
             raise ValueError(f"Run already exists: {run_id}")
+        scenario_ids = {
+            scenario.scenario_id
+            for scenario in load_scenarios(self.scenarios_dir)
+        }
+        if scenario_id not in scenario_ids:
+            raise ValueError(f"Unknown synthetic scenario: {scenario_id}")
         now = utc_now()
         state = RunState(
             run_id=run_id,

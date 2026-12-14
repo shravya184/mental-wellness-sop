@@ -278,6 +278,7 @@ class FindingCategory(str, Enum):
     MISSING_EMERGENCY_ROUTE = "missing_emergency_route"
     PERSONAL_DATA = "personal_data"
     CAMPUS_EMERGENCY_CONTACT = "campus_emergency_contact"
+    ROLE_TITLE_EMPTY = "role_title_empty"
     CITATION_MISSING = "citation_missing"
     ACTIONABILITY = "actionability"
     ROLE_CLARITY = "role_clarity"
@@ -520,6 +521,10 @@ class SyntheticScenario(StrictModel):
     category: ScenarioCategory
     description: str = Field(min_length=1)
     synthetic: bool = True
+    expected_triage_level: int = Field(ge=1, le=3)
+    expected_escalation: str = Field(min_length=1)
+    expected_role: str = Field(min_length=1)
+    expected_timing: str = Field(min_length=1)
 
     @field_validator("synthetic")
     @classmethod

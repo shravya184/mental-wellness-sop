@@ -21,14 +21,7 @@ def _filled_mock_provider(tmp_path: Path) -> MockProvider:
     )
     config_path = tmp_path / "campus.json"
     config_path.write_text(
-        json.dumps(
-            {
-                "campus_emergency_contact": (
-                    "SYNTHETIC Campus Emergency Desk, extension 0000 "
-                    "(fictional, do not dial)"
-                )
-            }
-        ),
+        Path("config/campus.json").read_text(encoding="utf-8"),
         encoding="utf-8",
     )
     return MockProvider(
@@ -185,7 +178,12 @@ def test_unfilled_campus_emergency_contact_blocks_release(tmp_path: Path) -> Non
     )
     config_path = tmp_path / "campus.json"
     config_path.write_text(
-        json.dumps({"campus_emergency_contact": ""}),
+        json.dumps(
+            {
+                "campus_emergency_contact": "",
+                "roles": {},
+            }
+        ),
         encoding="utf-8",
     )
     orchestrator = _orchestrator(

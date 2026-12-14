@@ -64,6 +64,39 @@ class MockProvider(Provider):
             )
         return value.strip()
 
+    def _role_titles(self) -> dict[str, str]:
+        try:
+            config = json.loads(self.config_path.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError, OSError) as exc:
+            raise ProviderResponseError(
+                f"Campus config could not be loaded: {self.config_path}"
+            ) from exc
+        roles = config.get("roles", {})
+        if not isinstance(roles, dict):
+            raise ProviderResponseError("Campus config roles must be an object")
+        result = {}
+        for role_id in (
+            "student_well_being_lead",
+            "gatekeeper",
+            "mental_health_professional",
+            "incident_lead",
+            "referral_coordinator",
+            "follow_up_lead",
+            "records_custodian",
+            "communications_lead",
+        ):
+            role = roles.get(role_id, {})
+            if not isinstance(role, dict):
+                role = {}
+            for position in ("primary", "backup"):
+                value = role.get(position, "")
+                result[f"{role_id}_{position}"] = (
+                    value.strip()
+                    if isinstance(value, str)
+                    else ""
+                )
+        return result
+
     def generate_json(
         self,
         prompt: str,
@@ -102,6 +135,11 @@ class MockProvider(Provider):
                 "{{CAMPUS_EMERGENCY_CONTACT}}",
                 campus_contact,
             )
+            for role_id, title in self._role_titles().items():
+                rendered = rendered.replace(
+                    "{{" + role_id.upper() + "}}",
+                    title or "[TO BE FILLED — BLOCKS RELEASE]",
+                )
             return json.loads(rendered)
 
         if "citation verifier" in normalized_system:

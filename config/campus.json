@@ -1,3 +1,37 @@
 {
-  "campus_emergency_contact": "SYNTHETIC Campus Emergency Desk, extension 0000 (fictional, do not dial)"
+  "campus_emergency_contact": "SYNTHETIC Campus Emergency Desk, extension 0000 (fictional, do not dial)",
+  "roles": {
+    "student_well_being_lead": {
+      "primary": "SYNTHETIC Student Well-being Lead (Primary)",
+      "backup": "SYNTHETIC Student Well-being Lead (Backup)"
+    },
+    "gatekeeper": {
+      "primary": "SYNTHETIC Gatekeeper (Primary)",
+      "backup": "SYNTHETIC Gatekeeper (Backup)"
+    },
+    "mental_health_professional": {
+      "primary": "SYNTHETIC Mental Health Professional (Primary)",
+      "backup": "SYNTHETIC Mental Health Professional (Backup)"
+    },
+    "incident_lead": {
+      "primary": "SYNTHETIC Incident Lead (Primary)",
+      "backup": "SYNTHETIC Incident Lead (Backup)"
+    },
+    "referral_coordinator": {
+      "primary": "SYNTHETIC Referral Coordinator (Primary)",
+      "backup": "SYNTHETIC Referral Coordinator (Backup)"
+    },
+    "follow_up_lead": {
+      "primary": "SYNTHETIC Follow-up Lead (Primary)",
+      "backup": "SYNTHETIC Follow-up Lead (Backup)"
+    },
+    "records_custodian": {
+      "primary": "SYNTHETIC Records Custodian (Primary)",
+      "backup": "SYNTHETIC Records Custodian (Backup)"
+    },
+    "communications_lead": {
+      "primary": "SYNTHETIC Communications Lead (Primary)",
+      "backup": "SYNTHETIC Communications Lead (Backup)"
+    }
+  }
 }

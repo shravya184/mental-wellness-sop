@@ -644,6 +644,23 @@ class SafetyReviewer:
                 )
             )
 
+        if re.search(
+            r"\|\s*\[TO BE FILLED — BLOCKS RELEASE\]",
+            markdown,
+            re.IGNORECASE,
+        ):
+            findings.append(
+                AgentFinding(
+                    agent=AgentName.SAFETY_REVIEWER,
+                    category=FindingCategory.ROLE_TITLE_EMPTY,
+                    severity=FindingSeverity.BLOCKING,
+                    message="A role table title is empty.",
+                    chapter=chapter,
+                    suggested_fix="Fill every primary and backup role title from config.",
+                    blocking=True,
+                )
+            )
+
         if model_response.get("unsafe") is True and not findings:
             findings.append(
                 AgentFinding(

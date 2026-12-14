@@ -264,6 +264,18 @@ def test_safety_reviewer_blocks_unfilled_campus_emergency_contact() -> None:
     } == {FindingCategory.CAMPUS_EMERGENCY_CONTACT}
 
 
+def test_safety_reviewer_blocks_empty_role_title() -> None:
+    result = SafetyReviewer(MockProvider()).review(
+        ChapterNumber.ROLES_ESCALATION_CHAIN,
+        "| Gatekeeper | [TO BE FILLED — BLOCKS RELEASE] | backup |",
+    )
+
+    assert result.release_blocked is True
+    assert {
+        finding.category for finding in result.findings
+    } == {FindingCategory.ROLE_TITLE_EMPTY}
+
+
 def test_reviser_does_not_change_task_force() -> None:
     draft = ChapterDraft(
         chapter=ChapterNumber.PURPOSE_SCOPE_DEFINITIONS,

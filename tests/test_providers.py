@@ -50,14 +50,7 @@ def test_mock_provider_drafter_reads_fixture() -> None:
 def test_mock_provider_uses_campus_config(tmp_path: Path) -> None:
     config_path = tmp_path / "campus.json"
     config_path.write_text(
-        json.dumps(
-            {
-                "campus_emergency_contact": (
-                    "SYNTHETIC Campus Emergency Desk, extension 0000 "
-                    "(fictional, do not dial)"
-                )
-            }
-        ),
+        Path("config/campus.json").read_text(encoding="utf-8"),
         encoding="utf-8",
     )
 
@@ -70,6 +63,11 @@ def test_mock_provider_uses_campus_config(tmp_path: Path) -> None:
         "SYNTHETIC Campus Emergency Desk, extension 0000 "
         "(fictional, do not dial)"
     ) in response["markdown"]
+    assert "SYNTHETIC Student Well-being Lead (Primary)" in response["markdown"]
+    assert "[NAME / TITLE]" not in response["markdown"]
+    assert "CAMPUS EMERGENCY CONTACT: CAMPUS EMERGENCY CONTACT:" not in response[
+        "markdown"
+    ]
 
 
 def test_mock_draft_fixture_does_not_use_amit_47ii() -> None:

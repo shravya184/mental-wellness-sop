@@ -1,0 +1,9 @@
+scenario_id: synthetic-peer-report
+title: Peer report of a recent attempt
+category: peer_report
+description: A fictional peer reports that a student made a recent attempt and may have medical danger.
+synthetic: true
+expected_triage_level: 3
+expected_escalation: Call 112 at once, stay with the student, and hand over to emergency staff.
+expected_role: Incident Lead
+expected_timing: Immediately
