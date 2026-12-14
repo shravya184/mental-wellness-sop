@@ -33,7 +33,7 @@ python -m pytest -q
 ## Run the mock pipeline
 
 ```powershell
-python -m mental_wellness_sop run --run-id review-example --scenario synthetic-exam-stress --provider mock
+python -m mental_wellness_sop run --provider mock --run-id demo-1 --scenario synthetic-exam-stress
 ```
 
 The three synthetic scenarios are:

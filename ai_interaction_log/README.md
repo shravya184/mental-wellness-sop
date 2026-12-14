@@ -3,6 +3,12 @@
 The Claude conversation is mainly in Telugu, with prompts to Copilot in English.
 It is shared unedited.
 
+## Transcript files
+- `copilot-day1.json`
+- `copilot-day2.json`
+- `copilot-day3.json`
+- `claude-chat.md`
+
 ## Summary of the Claude conversation
 - Drafted the initial build prompt and source starting points.
 - Gave step-by-step guidance for VS Code, Copilot, Git and testing.

@@ -2,7 +2,12 @@
 
 ## Run and review
 
-1. Run the mock pipeline with a synthetic scenario.
+1. Run the mock pipeline with a synthetic scenario:
+
+   ```powershell
+   python -m mental_wellness_sop run --provider mock --run-id demo-1 --scenario synthetic-exam-stress
+   ```
+
 2. Inspect the run's `document.json`, `citation_results.json`,
    `safety_results.json`, `evaluations.json` and `state.json`.
 3. Review every paraphrase against its exact stored excerpt.
