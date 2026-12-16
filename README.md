@@ -4,6 +4,9 @@ This project produces a fictional university mental-wellness crisis-response
 SOP through a durable, multi-step pipeline. It is not a clinical or legal
 product and must not be used for real emergency response without review.
 
+## Live demo
+https://mental-wellness-sop-jkq2pacnanawjuqo8kgyoo.streamlit.app/
+
 ## Important limitations
 
 - Legal review is pending, especially MHCA s.115 / IPC 309 to BNS and the
