@@ -1,9 +1,0 @@
-scenario_id: synthetic-exam-stress
-title: Exam stress without immediate danger
-category: exam_stress
-description: A fictional student reports severe exam stress, no suicidal thoughts, no recent attempt and no medical danger.
-synthetic: true
-expected_triage_level: 1
-expected_escalation: Arrange a same-day check-in and refer to the Mental Health Professional within one working day.
-expected_role: Gatekeeper
-expected_timing: Same day and within one working day

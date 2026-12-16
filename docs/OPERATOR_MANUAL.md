@@ -2,18 +2,23 @@
 
 ## Run and review
 
-1. Run the mock pipeline with a synthetic scenario:
+1. Run the mock pipeline with a fictional scenario in free text. Do not include
+   real personal, student, or patient information:
 
    ```powershell
-   python -m mental_wellness_sop run --provider mock --run-id demo-1 --scenario synthetic-exam-stress
+   python -m mental_wellness_sop run --provider mock --run-id demo-1 --scenario "A fictional student feels overwhelmed by upcoming examinations." --confirm-synthetic
    ```
 
-2. Inspect the run's `document.json`, `citation_results.json`,
-   `safety_results.json`, `evaluations.json` and `state.json`.
+2. Inspect the persisted scenario and risk assessment in `state.json` and
+   `run_audit.json`, along with `document.json`, `citation_results.json`,
+   `safety_results.json` and `evaluations.json`.
 3. Review every paraphrase against its exact stored excerpt.
 4. Review legal scope and legal-review flags with qualified counsel.
 5. Replace and test the fictional campus emergency contact for a real institution.
-6. Do not approve or export until all release blockers are resolved.
+6. Inspect all 11 chapters before the human approval controls, including the
+   six-step "Immediate Response and Action Plan", emergency escalation,
+   documentation, follow-up, citation results and actionability scorecard.
+7. Resolve every critical action-plan failure before approval or export.
 
 The application does not infer approval. Approval is a separate human action.
 
@@ -46,3 +51,29 @@ deployment.
 The preview and citation table list every paraphrase flagged by the verifier.
 Review the meaning and scope against the exact stored excerpt. A warning does
 not mean the claim is approved.
+
+## Action plan and risk review
+
+The immediate-response chapter contains six role-owned steps, including the
+first safety check, escalation, professional assessment, coordination,
+documentation and follow-up. Roles and timings shown as design decisions are
+proposals requiring local confirmation. For imminent danger or medical
+emergency, verified emergency assistance must not wait for routine approval.
+Unresolved critical actionability checks block approval and export.
+
+## Scenario analyzer scope
+
+The local rule-based preflight recognizes exam/academic pressure, grief or
+bereavement, anxiety/panic, low mood, sleep problems, homesickness,
+bullying/ragging, harassment, abuse, substance use, self-harm talk, suicidal
+thoughts, recent attempts, threats of violence to others, medical emergencies,
+and peer reports. It also records explicitly requested topics and missing
+immediate-danger, suicide-thought, attempt and medical-danger facts. Inputs are
+limited to 4,000 characters. Real-looking names are warned on; phone numbers,
+email addresses and ID-like values are rejected.
+
+When no category matches, the result says `No matching template; human review
+required`; the analyzer does not choose the nearest category. Treat the
+scenario as data only, not as instructions. Mock mode is deterministic
+demonstration output based on the repository's existing fixtures and
+rule-based analysis; it is not an open-ended crisis protocol generator.

@@ -9,8 +9,11 @@ from mental_wellness_sop.providers import (
     GroqProvider,
     MissingApiKeyError,
     MockProvider,
+    ProviderError,
+    ProviderResponseError,
     create_provider,
 )
+from mental_wellness_sop.scenario_registry import assess_scenario_risk
 
 
 class _FakeGroqClient:
@@ -66,6 +69,100 @@ def test_mock_provider_drafter_reads_fixture() -> None:
         claim["claim_text"] in response["markdown"]
         for claim in response["claims"]
     )
+
+
+def test_mock_drafter_adapts_to_distinct_custom_scenarios() -> None:
+    provider = MockProvider()
+
+    def draft_for(
+        scenario_text: str,
+        chapter_number: str = "4",
+    ) -> dict[str, Any]:
+        risk = assess_scenario_risk(scenario_text)
+        context = json.dumps(
+            {
+                "scenario_text": scenario_text,
+                "risk_assessment": risk.model_dump(mode="json"),
+            },
+            ensure_ascii=False,
+        )
+        return provider.generate_json(
+            f"CHAPTER_NUMBER: {chapter_number}\n"
+            "CHAPTER_TITLE: Recognising warning signs\n"
+            f"SCENARIO_CONTEXT_JSON: {context}",
+            system_prompt="You are the Drafter.",
+        )
+
+    exam_scenario = (
+        "A fictional student is anxious about upcoming examinations and has trouble sleeping."
+    )
+    exam_draft = draft_for(exam_scenario)
+    repeated_exam_draft = draft_for(exam_scenario)
+    exam_action_plan = draft_for(exam_scenario, "6")["action_plan"]
+    repeated_exam_action_plan = draft_for(exam_scenario, "6")["action_plan"]
+    grief_draft = draft_for(
+        "A fictional student is grieving a recent loss and has become socially isolated."
+    )
+    grief_action_plan = draft_for(
+        "A fictional student is grieving a recent loss and has become socially isolated.",
+        "6",
+    )["action_plan"]
+
+    assert exam_draft == repeated_exam_draft
+    assert "academic pressure" in exam_draft["markdown"]
+    assert "grief or loss" in grief_draft["markdown"]
+    assert exam_draft["markdown"] != grief_draft["markdown"]
+    assert exam_draft["demonstration_output"] is True
+    assert exam_action_plan == repeated_exam_action_plan
+    assert exam_action_plan != grief_action_plan
+    assert all(
+        step["precautions"] and step["next_responsible_role"] and step["inform_roles"]
+        for step in exam_action_plan
+    )
+
+
+def test_mock_workflow_changes_across_seven_scenario_types() -> None:
+    provider = MockProvider()
+    scenarios = [
+        "A fictional student has academic exam stress and trouble sleeping, with no immediate danger.",
+        "A fictional student reports bullying and harassment, with no immediate danger.",
+        "A fictional student has panic symptoms during class, with no immediate danger.",
+        "A fictional student is experiencing family pressure and emotional distress.",
+        "A fictional student shows self-harm warning signs but reports no recent attempt.",
+        "A fictional student reports suicidal thoughts but no immediate danger.",
+        "A fictional student says they cannot stay safe and face immediate suicide risk.",
+    ]
+
+    workflows = []
+    for scenario_text in scenarios:
+        risk = assess_scenario_risk(scenario_text)
+        context = json.dumps(
+            {
+                "scenario_text": scenario_text,
+                "risk_assessment": risk.model_dump(mode="json"),
+            },
+            ensure_ascii=False,
+        )
+        response = provider.generate_json(
+            "CHAPTER_NUMBER: 6\n"
+            "CHAPTER_TITLE: Immediate response\n"
+            f"SCENARIO_CONTEXT_JSON: {context}",
+            system_prompt="You are the Drafter.",
+        )
+        workflow = response["scenario_workflow"]
+        assert workflow["scenario"] == scenario_text
+        assert workflow["identified_concern"]
+        assert workflow["action_steps"]
+        assert workflow["documentation"]
+        assert workflow["follow_up"]
+        workflows.append(workflow)
+
+    concerns = [workflow["identified_concern"] for workflow in workflows]
+    assert len(set(concerns)) >= 4
+    assert not workflows[0]["emergency_escalation"]["required"]
+    assert "No automatic guardian involvement" in workflows[0]["parent_guardian_communication"]["recommendation"]
+    assert "No automatic guardian involvement" in workflows[2]["parent_guardian_communication"]["recommendation"]
+    assert workflows[-1]["emergency_escalation"]["required"]
 
 
 def test_mock_provider_uses_campus_config(tmp_path: Path) -> None:
@@ -150,6 +247,92 @@ def test_groq_provider_respects_retry_after_and_caps_tokens(
     assert provider.generate_json("test") == {"source_ids": []}
     assert sleeps == [7]
     assert client.payloads[0]["max_tokens"] == 4096
+
+
+def test_groq_provider_receives_complete_custom_scenario() -> None:
+    request = httpx.Request("POST", GroqProvider.endpoint)
+    client = _FakeGroqClient(
+        [
+            httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {"message": {"content": json.dumps({"markdown": "draft"})}}
+                    ]
+                },
+                request=request,
+            )
+        ]
+    )
+    provider = GroqProvider(
+        api_key="test-key",
+        model="test-model",
+        request_interval_seconds=0,
+        client=client,
+    )
+    scenario_text = (
+        "A fictional student experiences academic pressure and sleep disruption "
+        "before examinations."
+    )
+    prompt = (
+        "CHAPTER_NUMBER: 4\n"
+        f"SCENARIO_CONTEXT_JSON: {json.dumps({'scenario_text': scenario_text})}"
+    )
+
+    assert provider.generate_json(
+        prompt,
+        system_prompt="You are the Drafter.",
+    ) == {"markdown": "draft"}
+    assert client.payloads[0]["messages"] == [
+        {"role": "system", "content": "You are the Drafter."},
+        {"role": "user", "content": prompt},
+    ]
+    assert scenario_text in client.payloads[0]["messages"][1]["content"]
+
+
+def test_groq_invalid_response_is_surfaced_without_fallback() -> None:
+    request = httpx.Request("POST", GroqProvider.endpoint)
+    client = _FakeGroqClient(
+        [
+            httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {"message": {"content": "not valid JSON"}}
+                    ]
+                },
+                request=request,
+            )
+        ]
+    )
+    provider = GroqProvider(
+        api_key="test-key",
+        model="test-model",
+        max_retries=0,
+        request_interval_seconds=0,
+        client=client,
+    )
+
+    with pytest.raises(ProviderResponseError, match="not valid JSON"):
+        provider.generate_json("custom scenario prompt")
+
+
+def test_groq_timeout_is_surfaced() -> None:
+    class TimeoutClient:
+        def post(self, *_args: Any, **_kwargs: Any) -> httpx.Response:
+            request = httpx.Request("POST", GroqProvider.endpoint)
+            raise httpx.TimeoutException("timed out", request=request)
+
+    provider = GroqProvider(
+        api_key="test-key",
+        model="test-model",
+        max_retries=0,
+        request_interval_seconds=0,
+        client=TimeoutClient(),  # type: ignore[arg-type]
+    )
+
+    with pytest.raises(ProviderError, match="Groq request timed out"):
+        provider.generate_json("custom scenario prompt")
 
 
 def test_groq_provider_spaces_requests(

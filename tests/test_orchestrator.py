@@ -49,12 +49,26 @@ def test_full_mock_run_and_approval_export(tmp_path: Path) -> None:
     )
     state = orchestrator.run(
         run_id="full-run",
-        scenario_id="synthetic-exam-stress",
+        scenario_text=(
+            "A fictional student feels overwhelmed before exams, with no "
+            "immediate danger, suicidal thoughts, recent attempt, or medical danger."
+        ),
+        synthetic_confirmed=True,
     )
+    scenario_text = state.scenario_text
 
     assert state.current_step is WorkflowStep.HUMAN_APPROVAL
     assert len(state.chapter_statuses) == 11
     assert all(status.value == "passed" for status in state.chapter_statuses.values())
+    saved_audit = json.loads(
+        (tmp_path / "runs" / "full-run" / "run_audit.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert saved_audit["scenario_text"] == scenario_text
+    assert saved_audit["risk_assessment"] == state.risk_assessment.model_dump(
+        mode="json"
+    )
 
     orchestrator.approve(
         run_id="full-run",
@@ -67,14 +81,42 @@ def test_full_mock_run_and_approval_export(tmp_path: Path) -> None:
 
     assert output.is_file()
     assert (tmp_path / "output" / "export_manifest.json").is_file()
+    assert output.read_text(encoding="utf-8").startswith(
+        "> DEMONSTRATION OUTPUT"
+    )
     citation_table = (
         tmp_path / "output" / "citation_table.json"
     ).read_text(encoding="utf-8")
-    assert '"verification_status": "verified"' in citation_table
+    assert (
+        '"verification_status": "Verified against source '
+        '(human review pending)"' in citation_table
+    )
+    assert (
+        '"verification_status": "Design decision (no source needed)"'
+        in citation_table
+    )
     audit_log = (
         tmp_path / "output" / "run_audit.json"
     ).read_text(encoding="utf-8")
     assert '"step": "export"' in audit_log
+    assert f'"scenario_text": "{scenario_text}"' in audit_log
+    manifest = json.loads(
+        (tmp_path / "output" / "export_manifest.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert manifest["scenario_text"] == scenario_text
+    assert manifest["provider"] == "mock"
+    scorecard = json.loads(
+        (tmp_path / "output" / "scorecard.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    immediate_response = next(
+        item for item in scorecard if item["chapter"] == 6
+    )
+    assert immediate_response["quality_checks"]["correct_action_sequence"]
+    assert immediate_response["critical_failures"] == []
 
 
 def test_resume_after_interruption(tmp_path: Path) -> None:
@@ -84,7 +126,10 @@ def test_resume_after_interruption(tmp_path: Path) -> None:
     )
     interrupted = orchestrator.run(
         run_id="resume-run",
-        scenario_id="synthetic-peer-report",
+        scenario_text=(
+            "A fictional peer reports that a student recently attempted suicide."
+        ),
+        synthetic_confirmed=True,
         stop_after=WorkflowStep.DRAFT,
     )
 
@@ -93,6 +138,7 @@ def test_resume_after_interruption(tmp_path: Path) -> None:
 
     assert resumed.current_step is WorkflowStep.HUMAN_APPROVAL
     assert len(resumed.chapter_statuses) == 11
+    assert resumed.scenario_text == interrupted.scenario_text
 
 
 def test_export_refused_without_approval(tmp_path: Path) -> None:
@@ -102,7 +148,11 @@ def test_export_refused_without_approval(tmp_path: Path) -> None:
     )
     orchestrator.run(
         run_id="blocked-export",
-        scenario_id="synthetic-suicidal-thoughts",
+        scenario_text=(
+            "A fictional student has suicidal thoughts, with no immediate danger, "
+            "recent attempt, or medical danger."
+        ),
+        synthetic_confirmed=True,
     )
 
     with pytest.raises(ApprovalRequiredError, match="Human approval"):
@@ -119,7 +169,8 @@ def test_later_document_edit_cancels_approval(tmp_path: Path) -> None:
     )
     orchestrator.run(
         run_id="edited-run",
-        scenario_id="synthetic-exam-stress",
+        scenario_text="A fictional student is under exam pressure.",
+        synthetic_confirmed=True,
     )
     orchestrator.approve(
         run_id="edited-run",
@@ -155,7 +206,8 @@ def test_no_verified_support_marks_gap_and_blocks(tmp_path: Path) -> None:
 
     state = orchestrator.run(
         run_id="gap-run",
-        scenario_id="synthetic-exam-stress",
+        scenario_text="A fictional student is under exam pressure.",
+        synthetic_confirmed=True,
     )
     document = orchestrator._load_document("gap-run")
 
@@ -196,7 +248,8 @@ def test_unfilled_campus_emergency_contact_blocks_release(tmp_path: Path) -> Non
 
     state = orchestrator.run(
         run_id="placeholder-contact",
-        scenario_id="synthetic-exam-stress",
+        scenario_text="A fictional student is under exam pressure.",
+        synthetic_confirmed=True,
     )
 
     assert state.current_step is WorkflowStep.SAFETY_REVIEW
@@ -211,7 +264,8 @@ def test_missing_chapter_blocks_export(tmp_path: Path) -> None:
     )
     orchestrator.run(
         run_id="missing-chapter",
-        scenario_id="synthetic-exam-stress",
+        scenario_text="A fictional student is under exam pressure.",
+        synthetic_confirmed=True,
     )
     document_path = tmp_path / "runs" / "missing-chapter" / "document.json"
     document = json.loads(document_path.read_text(encoding="utf-8"))
@@ -239,7 +293,8 @@ def test_unsupported_claim_blocks_export_even_when_status_is_passed(
     )
     orchestrator.run(
         run_id="unsupported-run",
-        scenario_id="synthetic-exam-stress",
+        scenario_text="A fictional student is under exam pressure.",
+        synthetic_confirmed=True,
     )
     citation_path = tmp_path / "runs" / "unsupported-run" / "citation_results.json"
     citation = json.loads(citation_path.read_text(encoding="utf-8"))
@@ -263,7 +318,8 @@ def test_safety_score_below_five_blocks_export(tmp_path: Path) -> None:
     )
     orchestrator.run(
         run_id="unsafe-score-run",
-        scenario_id="synthetic-exam-stress",
+        scenario_text="A fictional student is under exam pressure.",
+        synthetic_confirmed=True,
     )
     evaluation_path = tmp_path / "runs" / "unsafe-score-run" / "evaluations.json"
     evaluations = json.loads(

@@ -54,10 +54,15 @@ def _echo_blockers(orchestrator: Orchestrator, run_id: str) -> None:
 @app.command()
 def run(
     run_id: str = typer.Option(..., "--run-id", help="Unique run identifier."),
-    scenario_id: str = typer.Option(
+    scenario_text: str = typer.Option(
         ...,
         "--scenario",
-        help="Synthetic scenario identifier.",
+        help="Fictional synthetic scenario in free text.",
+    ),
+    synthetic_confirmed: bool = typer.Option(
+        False,
+        "--confirm-synthetic",
+        help="Confirm the scenario is fictional and contains no real personal data.",
     ),
     provider: ProviderChoice = typer.Option(
         ProviderChoice.MOCK,
@@ -71,7 +76,8 @@ def run(
         orchestrator = _orchestrator(provider)
         state = orchestrator.run(
             run_id=run_id,
-            scenario_id=scenario_id,
+            scenario_text=scenario_text,
+            synthetic_confirmed=synthetic_confirmed,
             provider_name=provider.value,
         )
     except (ProviderError, ValueError, FileNotFoundError) as exc:
