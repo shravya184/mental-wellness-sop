@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from .agents import (
     CitationVerifier,
@@ -14,21 +15,29 @@ from .agents import (
     Researcher,
     Reviser,
     SafetyReviewer,
+    parse_action_plan_table,
 )
 from .models import (
     ApprovalDecision,
     CHAPTER_TITLES,
     ChapterDraft,
     ChapterNumber,
+    CitationVerificationResult,
+    EvaluationResult,
     PipelineStatus,
     RunState,
+    ScenarioRiskAssessment,
     SOPDocument,
     StepState,
     WorkflowStep,
+    citation_verification_label,
     utc_now,
 )
 from .providers import Provider
-from .scenario_registry import load_scenarios
+from .scenario_registry import (
+    assess_scenario_risk,
+    validate_synthetic_scenario_text,
+)
 from .source_registry import load_registry
 
 
@@ -77,13 +86,11 @@ class Orchestrator:
         registry_path: Path = Path("sources/registry.yaml"),
         runs_dir: Path = Path("runs"),
         prompts_dir: Path = Path("prompts"),
-        scenarios_dir: Path = Path("scenarios"),
     ) -> None:
         self.provider = provider
         self.registry_path = registry_path
         self.runs_dir = runs_dir
         self.prompts_dir = prompts_dir
-        self.scenarios_dir = scenarios_dir
 
     def _run_dir(self, run_id: str) -> Path:
         return self.runs_dir / run_id
@@ -106,6 +113,58 @@ class Orchestrator:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
             state.model_dump_json(indent=2),
+            encoding="utf-8",
+        )
+        self._save_run_audit(state)
+
+    def _run_audit_payload(
+        self,
+        state: RunState,
+        document_sha256: str | None = None,
+    ) -> dict[str, Any]:
+        approval = (
+            {
+                "approved_by": state.approval.approver_name,
+                "approved_at": state.approval.approved_at.isoformat(),
+            }
+            if state.approval
+            else None
+        )
+        return {
+            "run_id": state.run_id,
+            "scenario_text": state.scenario_text,
+            "risk_assessment": (
+                state.risk_assessment.model_dump(mode="json")
+                if state.risk_assessment
+                else None
+            ),
+            "provider": state.provider,
+            "document_sha256": document_sha256,
+            "approval": approval,
+            "events": [
+                {
+                    "step": step.step.value,
+                    "status": step.status.value,
+                    "started_at": (
+                        step.started_at.isoformat() if step.started_at else None
+                    ),
+                    "completed_at": (
+                        step.completed_at.isoformat()
+                        if step.completed_at
+                        else None
+                    ),
+                    "output_ref": step.output_ref,
+                    "error": step.error,
+                }
+                for step in state.step_states
+            ],
+        }
+
+    def _save_run_audit(self, state: RunState) -> None:
+        path = self._run_dir(state.run_id) / "run_audit.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps(self._run_audit_payload(state), indent=2, ensure_ascii=False),
             encoding="utf-8",
         )
 
@@ -160,22 +219,26 @@ class Orchestrator:
         self,
         *,
         run_id: str,
-        scenario_id: str,
+        scenario_text: str,
+        synthetic_confirmed: bool = False,
         provider_name: str = "mock",
     ) -> RunState:
         path = self._run_dir(run_id)
         if path.exists():
             raise ValueError(f"Run already exists: {run_id}")
-        scenario_ids = {
-            scenario.scenario_id
-            for scenario in load_scenarios(self.scenarios_dir)
-        }
-        if scenario_id not in scenario_ids:
-            raise ValueError(f"Unknown synthetic scenario: {scenario_id}")
+        scenario_text = validate_synthetic_scenario_text(scenario_text)
+        if not synthetic_confirmed:
+            raise ValueError(
+                "Confirm that the scenario is fictional and contains no real "
+                "personal, student, or patient information."
+            )
+        risk_assessment = assess_scenario_risk(scenario_text)
         now = utc_now()
         state = RunState(
             run_id=run_id,
-            scenario_id=scenario_id,
+            scenario_id=f"synthetic-{uuid4().hex}",
+            scenario_text=scenario_text,
+            risk_assessment=risk_assessment,
             provider=provider_name,
             current_step=WorkflowStep.LOAD_SOURCES,
             status=PipelineStatus.PENDING,
@@ -183,19 +246,26 @@ class Orchestrator:
             updated_at=now,
         )
         self._save_state(state)
+        self._save_auxiliary(
+            run_id,
+            "risk_assessment.json",
+            risk_assessment.model_dump(mode="json"),
+        )
         return state
 
     def run(
         self,
         *,
         run_id: str,
-        scenario_id: str,
+        scenario_text: str,
+        synthetic_confirmed: bool = False,
         stop_after: WorkflowStep | None = None,
         provider_name: str = "mock",
     ) -> RunState:
         state = self.start(
             run_id=run_id,
-            scenario_id=scenario_id,
+            scenario_text=scenario_text,
+            synthetic_confirmed=synthetic_confirmed,
             provider_name=provider_name,
         )
         return self._run_from(state, stop_after=stop_after)
@@ -268,7 +338,11 @@ class Orchestrator:
                         self.provider,
                         registry,
                         self.prompts_dir,
-                    ).research(chapter)
+                    ).research(
+                        chapter,
+                        scenario_text=state.scenario_text or "",
+                        risk_assessment=state.risk_assessment,
+                    )
                     for chapter in ChapterNumber
                 }
                 self._save_auxiliary(state.run_id, "selected_sources.json", {
@@ -300,7 +374,13 @@ class Orchestrator:
                     draft = Drafter(
                         self.provider,
                         self.prompts_dir,
-                    ).draft(chapter, CHAPTER_TITLES[chapter], sources)
+                    ).draft(
+                        chapter,
+                        CHAPTER_TITLES[chapter],
+                        sources,
+                        scenario_text=state.scenario_text or "",
+                        risk_assessment=state.risk_assessment,
+                    )
                     if not sources:
                         draft.markdown = (
                             f"# {CHAPTER_TITLES[chapter]}\n\n"
@@ -353,7 +433,11 @@ class Orchestrator:
                     self.provider,
                     registry,
                     self.prompts_dir,
-                ).verify_all(list(drafts.values()))
+                ).verify_all(
+                    list(drafts.values()),
+                    scenario_text=state.scenario_text or "",
+                    risk_assessment=state.risk_assessment,
+                )
                 for chapter, result in verification_results.items():
                     results[str(chapter.value)] = result.model_dump(
                         mode="json",
@@ -376,6 +460,9 @@ class Orchestrator:
                         chapter,
                         draft.markdown,
                         [claim.claim_text for claim in draft.claims],
+                        scenario_text=state.scenario_text or "",
+                        risk_assessment=state.risk_assessment,
+                        action_plan=draft.action_plan,
                     )
                     results[str(chapter.value)] = result.model_dump(
                         mode="json",
@@ -412,13 +499,16 @@ class Orchestrator:
                         SafetyReviewResult.model_validate(
                             safety_results[str(chapter.value)]
                         ),
+                        scenario_text=state.scenario_text or "",
+                        risk_assessment=state.risk_assessment,
                     )
                     evaluations[str(chapter.value)] = evaluation.model_dump(
                         mode="json",
-                        exclude={"is_passing"},
+                        exclude={
+                            "is_passing": True,
+                            "scores": {"average": True},
+                        },
                     )
-                    if not evaluation.is_passing:
-                        state.chapter_statuses[str(chapter.value)] = PipelineStatus.BLOCKED
                 self._save_auxiliary(state.run_id, "evaluations.json", evaluations)
                 status = self._chapter_status(state)
                 self._set_step(state, step, status)
@@ -433,6 +523,10 @@ class Orchestrator:
                     state.run_id,
                     "safety_results.json",
                 )
+                evaluation_results = self._load_auxiliary(
+                    state.run_id,
+                    "evaluations.json",
+                )
                 revisions = {}
                 for chapter, draft in drafts.items():
                     from .models import CitationVerificationResult, SafetyReviewResult
@@ -444,24 +538,132 @@ class Orchestrator:
                         safety_results[str(chapter.value)]
                     )
                     findings = citation.findings + safety.findings
-                    if not findings:
+                    evaluation = EvaluationResult.model_validate(
+                        evaluation_results[str(chapter.value)]
+                    )
+                    evaluation_feedback = [
+                        f"{dimension.replace('_', ' ').title()}: {score}/5"
+                        for dimension, score in evaluation.scores.model_dump().items()
+                        if score < 5
+                    ]
+                    evaluation_feedback.extend(evaluation.blocking_reasons)
+                    evaluation_feedback.extend(evaluation.critical_failures)
+                    if not findings and not evaluation_feedback:
                         continue
                     revision = Reviser(
                         self.provider,
                         self.prompts_dir,
-                    ).revise(draft, findings, 1)
+                    ).revise(
+                        draft,
+                        findings,
+                        1,
+                        scenario_text=state.scenario_text or "",
+                        risk_assessment=state.risk_assessment,
+                        evaluation_feedback=evaluation_feedback,
+                    )
                     if revision.rounds[0].remaining_blockers:
                         revision = Reviser(
                             self.provider,
                             self.prompts_dir,
-                        ).revise(draft, findings, 2)
+                        ).revise(
+                            draft,
+                            findings,
+                            2,
+                            scenario_text=state.scenario_text or "",
+                            risk_assessment=state.risk_assessment,
+                            evaluation_feedback=evaluation_feedback,
+                        )
                     revisions[str(chapter.value)] = revision.model_dump(mode="json")
                     draft.markdown = revision.rounds[-1].revised_markdown
+                    if chapter is ChapterNumber.IMMEDIATE_RESPONSE:
+                        if not draft.action_plan:
+                            draft.action_plan = parse_action_plan_table(draft.markdown)
                     state.revision_count = max(
                         state.revision_count,
                         revision.rounds[-1].round_number,
                     )
+                    citation = CitationVerifier(
+                        self.provider,
+                        registry,
+                        self.prompts_dir,
+                    ).verify(
+                        draft,
+                        scenario_text=state.scenario_text or "",
+                        risk_assessment=state.risk_assessment,
+                    )
+                    citation_results[str(chapter.value)] = citation.model_dump(
+                        mode="json",
+                        exclude={"all_supported"},
+                    )
+                    safety = SafetyReviewer(
+                        self.provider,
+                        self.prompts_dir,
+                    ).review(
+                        chapter,
+                        draft.markdown,
+                        [claim.claim_text for claim in draft.claims],
+                        scenario_text=state.scenario_text or "",
+                        risk_assessment=state.risk_assessment,
+                        action_plan=draft.action_plan,
+                    )
+                    safety_results[str(chapter.value)] = safety.model_dump(
+                        mode="json",
+                        exclude={"release_blocked"},
+                    )
+                    evaluation = Evaluator(
+                        self.provider,
+                        self.prompts_dir,
+                    ).evaluate(
+                        draft,
+                        citation,
+                        safety,
+                        scenario_text=state.scenario_text or "",
+                        risk_assessment=state.risk_assessment,
+                    )
+                    evaluation_results[str(chapter.value)] = (
+                        evaluation.model_dump(
+                            mode="json",
+                            exclude={
+                                "is_passing": True,
+                                "scores": {"average": True},
+                            },
+                        )
+                    )
+                for chapter in ChapterNumber:
+                    from .models import CitationVerificationResult, SafetyReviewResult
+
+                    citation = CitationVerificationResult.model_validate(
+                        citation_results[str(chapter.value)]
+                    )
+                    safety = SafetyReviewResult.model_validate(
+                        safety_results[str(chapter.value)]
+                    )
+                    evaluation = EvaluationResult.model_validate(
+                        evaluation_results[str(chapter.value)]
+                    )
+                    state.chapter_statuses[str(chapter.value)] = (
+                        PipelineStatus.PASSED
+                        if evaluation.is_passing
+                        and citation.all_supported
+                        and not safety.release_blocked
+                        else PipelineStatus.BLOCKED
+                    )
                 self._save_auxiliary(state.run_id, "revisions.json", revisions)
+                self._save_auxiliary(
+                    state.run_id,
+                    "citation_results.json",
+                    citation_results,
+                )
+                self._save_auxiliary(
+                    state.run_id,
+                    "safety_results.json",
+                    safety_results,
+                )
+                self._save_auxiliary(
+                    state.run_id,
+                    "evaluations.json",
+                    evaluation_results,
+                )
                 self._save_auxiliary(
                     state.run_id,
                     "drafts.json",
@@ -575,12 +777,37 @@ class Orchestrator:
             ):
                 blocked_chapters.add(chapter_key)
             citation = citation_results.get(chapter_key)
-            if citation and citation.get("unsupported_claim_ids"):
+            if citation and (
+                citation.get("unsupported_claim_ids")
+                or citation.get("uncited_text")
+                or citation.get("duplicate_chapter_ids")
+                or any(
+                    finding.get("blocking")
+                    for finding in citation.get("findings", [])
+                )
+            ):
+                blocked_chapters.add(chapter_key)
+            safety = safety_results.get(chapter_key)
+            if safety and (
+                safety.get("missing_emergency_route")
+                or any(
+                    finding.get("blocking")
+                    for finding in safety.get("findings", [])
+                )
+            ):
                 blocked_chapters.add(chapter_key)
             evaluation = evaluations.get(chapter_key)
             if evaluation:
                 safety_score = evaluation.get("scores", {}).get("safety")
-                if isinstance(safety_score, int) and safety_score < 5:
+                if (
+                    (isinstance(safety_score, int) and safety_score < 5)
+                    or evaluation.get("critical_failures")
+                    or sum(evaluation.get("scores", {}).values()) / max(
+                        len(evaluation.get("scores", {})),
+                        1,
+                    ) < 4
+                    or evaluation.get("blocking_reasons")
+                ):
                     blocked_chapters.add(chapter_key)
 
         for chapter_key in blocked_chapters:
@@ -600,17 +827,25 @@ class Orchestrator:
                     "Unsupported claims: "
                     + ", ".join(citation["unsupported_claim_ids"])
                 )
+            if citation and citation.get("uncited_text"):
+                chapter_reasons.append(
+                    "Uncited legal or mandatory text needs a verified source excerpt or DESIGN DECISION label"
+                )
+            if citation and citation.get("duplicate_chapter_ids"):
+                chapter_reasons.append(
+                    "Chapter text duplicates another chapter"
+                )
 
             safety = safety_results.get(chapter_key)
             if safety and safety.get("missing_emergency_route"):
                 chapter_reasons.append("Missing verified emergency route")
             if safety and safety.get("findings"):
-                chapter_reasons.append(
-                    "Safety findings: "
-                    + ", ".join(
-                        finding["category"] for finding in safety["findings"]
-                    )
-                )
+                blocking_messages = [
+                    finding["message"]
+                    for finding in safety["findings"]
+                    if finding.get("blocking") and finding.get("message")
+                ]
+                chapter_reasons.extend(blocking_messages)
 
             evaluation = evaluations.get(chapter_key)
             if evaluation and evaluation.get("blocking_reasons"):
@@ -620,6 +855,17 @@ class Orchestrator:
                 if isinstance(safety_score, int) and safety_score < 5:
                     chapter_reasons.append(
                         f"Safety score {safety_score} is below 5"
+                    )
+                critical_failures = evaluation.get("critical_failures", [])
+                if critical_failures:
+                    chapter_reasons.append(
+                        "Critical action-plan failures: "
+                        + ", ".join(critical_failures)
+                    )
+                scores = evaluation.get("scores", {})
+                if scores and sum(scores.values()) / len(scores) < 4:
+                    chapter_reasons.append(
+                        "Rubric average is below the release threshold"
                     )
 
             if (
@@ -736,7 +982,22 @@ class Orchestrator:
 
         out.mkdir(parents=True, exist_ok=True)
         sop_path = out / "sop.md"
-        lines = [f"# {document.title}", "", f"**Institution:** {document.institution_name}"]
+        lines = []
+        if state.provider == "mock":
+            lines.extend(
+                [
+                    "> DEMONSTRATION OUTPUT — generated by deterministic Mock mode; "
+                    "not real AI-generated content.",
+                    "",
+                ]
+            )
+        lines.extend(
+            [
+                f"# {document.title}",
+                "",
+                f"**Institution:** {document.institution_name}",
+            ]
+        )
         for chapter in document.chapters:
             lines.extend(["", chapter.markdown])
         sop_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -745,18 +1006,16 @@ class Orchestrator:
             state.run_id,
             "citation_results.json",
         )
-        verified_claim_ids = {
-            claim_id
-            for result in citation_results.values()
-            for claim_id in result["verified_claim_ids"]
-        }
-        unsupported_claim_ids = {
-            claim_id
-            for result in citation_results.values()
-            for claim_id in result["unsupported_claim_ids"]
-        }
         citation_table = []
         for chapter in document.chapters:
+            citation_result_raw = citation_results.get(
+                str(chapter.chapter.value)
+            )
+            citation_result = (
+                CitationVerificationResult.model_validate(citation_result_raw)
+                if citation_result_raw
+                else None
+            )
             for claim in chapter.claims:
                 citation = claim.citation
                 citation_table.append(
@@ -766,12 +1025,9 @@ class Orchestrator:
                         "claim_id": claim.claim_id,
                         "claim_text": claim.claim_text,
                         "claim_type": claim.claim_type.value,
-                        "verification_status": (
-                            "verified"
-                            if claim.claim_id in verified_claim_ids
-                            else "unverified"
-                            if claim.claim_id in unsupported_claim_ids
-                            else claim.verification_status.value
+                        "verification_status": citation_verification_label(
+                            claim,
+                            citation_result,
                         ),
                         "source_id": citation.source_id if citation else None,
                         "source_title": citation.source_title if citation else None,
@@ -818,7 +1074,11 @@ class Orchestrator:
         scorecard = []
         for chapter in document.chapters:
             raw = evaluations[str(chapter.chapter.value)]
-            scores = raw["scores"]
+            scores = {
+                key: value
+                for key, value in raw["scores"].items()
+                if key != "average"
+            }
             average = sum(scores.values()) / len(scores)
             scorecard.append(
                 {
@@ -831,11 +1091,14 @@ class Orchestrator:
                         and scores["safety"] == 5
                         and raw["unsupported_legal_claims"] == 0
                         and not raw["blocking_reasons"]
+                        and not raw.get("critical_failures")
                     ),
                     "unsupported_legal_claims": raw[
                         "unsupported_legal_claims"
                     ],
                     "blocking_reasons": raw["blocking_reasons"],
+                    "quality_checks": raw.get("quality_checks", {}),
+                    "critical_failures": raw.get("critical_failures", []),
                 }
             )
         (out / "scorecard.json").write_text(
@@ -847,31 +1110,7 @@ class Orchestrator:
         state.status = PipelineStatus.PASSED
         self._set_step(state, WorkflowStep.EXPORT, PipelineStatus.PASSED)
 
-        audit_log = {
-            "run_id": run_id,
-            "document_sha256": current_hash,
-            "approval": {
-                "approved_by": state.approval.approver_name,
-                "approved_at": state.approval.approved_at.isoformat(),
-            },
-            "events": [
-                {
-                    "step": step.step.value,
-                    "status": step.status.value,
-                    "started_at": (
-                        step.started_at.isoformat() if step.started_at else None
-                    ),
-                    "completed_at": (
-                        step.completed_at.isoformat()
-                        if step.completed_at
-                        else None
-                    ),
-                    "output_ref": step.output_ref,
-                    "error": step.error,
-                }
-                for step in state.step_states
-            ],
-        }
+        audit_log = self._run_audit_payload(state, current_hash)
         (out / "run_audit.json").write_text(
             json.dumps(audit_log, indent=2, ensure_ascii=False),
             encoding="utf-8",
@@ -882,6 +1121,13 @@ class Orchestrator:
             "document_sha256": current_hash,
             "approved_by": state.approval.approver_name,
             "approved_at": state.approval.approved_at.isoformat(),
+            "scenario_text": state.scenario_text,
+            "risk_assessment": (
+                state.risk_assessment.model_dump(mode="json")
+                if state.risk_assessment
+                else None
+            ),
+            "provider": state.provider,
         }
         (out / "export_manifest.json").write_text(
             json.dumps(manifest, indent=2),

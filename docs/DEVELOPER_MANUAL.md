@@ -6,7 +6,7 @@
 - `prompts/`: immutable agent instructions.
 - `fixtures/mock_drafts.json`: deterministic mock drafter content.
 - `config/campus.json`: campus emergency contact configuration.
-- `scenarios/`: three synthetic scenario YAML files.
+- `scenario_registry.py`: custom-text validation and rule-based risk preflight.
 - `sources/registry.yaml`: verified source metadata and exact excerpts.
 - `tests/`: focused unit and pipeline tests.
 - `runs/`: durable run state and generated artifacts.
@@ -22,8 +22,25 @@ python -m mental_wellness_sop --help
 ## Provider behavior
 
 `MockProvider` reads fixture files and configuration. It is deterministic and
-offline. `GroqProvider` uses `GROQ_API_KEY` and `GROQ_MODEL`, with JSON response
-format and bounded retries.
+offline, and adapts its drafting guidance and source ranking to the exact
+user-provided scenario. `GroqProvider` uses `GROQ_API_KEY` and `GROQ_MODEL`,
+with JSON response format and bounded retries. Run state and audit exports
+retain the scenario text and its preliminary risk assessment.
+
+`analyze_scenario()` is a deterministic, rule-based preflight with a 4,000
+character input limit. It extracts matched concern categories in severity
+order, requested topics, risk indicators, missing safety facts and warnings.
+Unknown text remains unmatched and is flagged for human review; no nearest
+template is selected. Name detection is heuristic and warns rather than proving
+identity. Phone, email and ID-like input is rejected. Agent system prompts
+explicitly treat embedded scenario instructions as untrusted data.
+
+Chapter 6 carries a structured six-step `action_plan` alongside its Markdown
+table. The safety reviewer checks emergency escalation, continuous support,
+documentation and follow-up; the evaluator persists per-check results and
+critical failures. The Reviser receives these failures, and citation, safety
+and evaluation checks run again after revisions. Any unresolved critical
+failure keeps the run blocked before human approval and export.
 
 ## Adding source evidence
 

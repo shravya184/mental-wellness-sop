@@ -6,7 +6,7 @@ from datetime import date, datetime, timezone
 from enum import Enum, IntEnum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, computed_field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, computed_field, model_validator
 
 
 class StrictModel(BaseModel):
@@ -212,6 +212,51 @@ class ChapterSpec(StrictModel):
         return self
 
 
+class ActionPlanStep(StrictModel):
+    """One role-owned operational step in the immediate response plan."""
+
+    step: int = Field(ge=1, le=6)
+    responsible_person: str = Field(min_length=1)
+    action_required: str = Field(min_length=1)
+    who_to_inform: str = Field(min_length=1)
+    timeline: str = Field(min_length=1)
+    expected_outcome: str = Field(min_length=1)
+    precautions: str = "Avoid unsupported clinical conclusions and do not delay emergency help."
+    next_responsible_role: str = ""
+    inform_roles: list[str] = Field(default_factory=list)
+
+
+class EmergencyEscalation(StrictModel):
+    required: bool = False
+    trigger_conditions: list[str] = Field(default_factory=list)
+    responsible_role: str = "[Designated Crisis Response Lead]"
+
+
+class ParentGuardianCommunication(StrictModel):
+    recommendation: str = (
+        "Professional or safeguarding review is required before guardian involvement."
+    )
+    considerations: list[str] = Field(default_factory=list)
+
+
+class ScenarioResponseWorkflow(StrictModel):
+    """Scenario analysis and role-wise actions generated from the agent context."""
+
+    scenario: str = Field(min_length=1)
+    identified_concern: str = Field(min_length=1)
+    triage_level: str = Field(min_length=1)
+    first_responder: str = Field(min_length=1)
+    action_steps: list[ActionPlanStep] = Field(default_factory=list)
+    emergency_escalation: EmergencyEscalation = Field(
+        default_factory=EmergencyEscalation
+    )
+    parent_guardian_communication: ParentGuardianCommunication = Field(
+        default_factory=ParentGuardianCommunication
+    )
+    documentation: list[str] = Field(default_factory=list)
+    follow_up: list[str] = Field(default_factory=list)
+
+
 class ChapterDraft(StrictModel):
     """A drafted chapter and its source-linked claims."""
 
@@ -220,6 +265,8 @@ class ChapterDraft(StrictModel):
     markdown: str = Field(min_length=1)
     source_ids: list[str] = Field(default_factory=list)
     claims: list[ClaimRecord] = Field(default_factory=list)
+    action_plan: list[ActionPlanStep] = Field(default_factory=list)
+    scenario_workflow: ScenarioResponseWorkflow | None = None
 
     @model_validator(mode="after")
     def chapter_claims_and_title_match(self) -> ChapterDraft:
@@ -227,6 +274,20 @@ class ChapterDraft(StrictModel):
             raise ValueError(f"Chapter {self.chapter} has an incorrect title")
         if any(claim.chapter != self.chapter for claim in self.claims):
             raise ValueError("A claim is assigned to a different chapter")
+        if self.action_plan:
+            if self.chapter is not ChapterNumber.IMMEDIATE_RESPONSE:
+                raise ValueError("Action plans belong to the immediate response chapter")
+            if [step.step for step in self.action_plan] != list(
+                range(1, len(self.action_plan) + 1)
+            ):
+                raise ValueError("Action plan steps must be consecutive and ordered")
+        if self.scenario_workflow is not None:
+            if self.chapter is not ChapterNumber.IMMEDIATE_RESPONSE:
+                raise ValueError("Scenario workflows belong to the immediate response chapter")
+            if [step.step for step in self.scenario_workflow.action_steps] != list(
+                range(1, len(self.scenario_workflow.action_steps) + 1)
+            ):
+                raise ValueError("Workflow action steps must be consecutive and ordered")
         return self
 
 
@@ -328,6 +389,21 @@ class CitationVerificationResult(StrictModel):
         )
 
 
+def citation_verification_label(
+    claim: ClaimRecord,
+    result: CitationVerificationResult | None,
+) -> str:
+    if claim.claim_type is ClaimType.INSTITUTIONAL:
+        return "Design decision (no source needed)"
+    if result is None:
+        return claim.verification_status.value
+    if claim.claim_id in result.verified_claim_ids:
+        return "Verified against source (human review pending)"
+    if claim.claim_id in result.unsupported_claim_ids:
+        return "Unsupported"
+    return claim.verification_status.value
+
+
 class SafetyReviewResult(StrictModel):
     """Safety review output with release-blocking state."""
 
@@ -374,6 +450,8 @@ class EvaluationResult(StrictModel):
     scores: RubricScores
     unsupported_legal_claims: int = Field(default=0, ge=0)
     blocking_reasons: list[str] = Field(default_factory=list)
+    quality_checks: dict[str, bool] = Field(default_factory=dict)
+    critical_failures: list[str] = Field(default_factory=list)
 
     @computed_field
     @property
@@ -383,6 +461,7 @@ class EvaluationResult(StrictModel):
             and self.scores.safety == 5
             and self.unsupported_legal_claims == 0
             and not self.blocking_reasons
+            and not self.critical_failures
         )
 
 
@@ -458,11 +537,42 @@ class ApprovalDecision(StrictModel):
     notes: str | None = None
 
 
+class ScenarioRiskLevel(str, Enum):
+    """Preliminary rule-based triage classification, not a diagnosis."""
+
+    LEVEL_1 = "level_1"
+    LEVEL_2 = "level_2"
+    LEVEL_3 = "level_3"
+    UNCERTAIN = "uncertain"
+
+
+class ScenarioRiskAssessment(StrictModel):
+    """Rule-based safety preflight for a fictional scenario."""
+
+    classification: ScenarioRiskLevel
+    triage_level: int | None = Field(default=None, ge=1, le=3)
+    main_concern: str = "No matching template; human review required"
+    concern_categories: list[str] = Field(default_factory=list)
+    requested_topics: list[str] = Field(default_factory=list)
+    urgency: str = "uncertain"
+    input_warnings: list[str] = Field(default_factory=list)
+    template_match: bool = False
+    risk_indicators: list[str] = Field(default_factory=list)
+    topics: list[str] = Field(default_factory=list)
+    missing_information: list[str] = Field(default_factory=list)
+    human_review_required: bool
+    emergency_response_required: bool
+    summary: str = Field(min_length=1)
+
+
 class RunState(StrictModel):
     """Durable state used by run and resume commands."""
 
     run_id: str = Field(min_length=1)
+    # Opaque per-run scenario identifier retained for saved-state compatibility.
     scenario_id: str = Field(min_length=1)
+    scenario_text: str | None = None
+    risk_assessment: ScenarioRiskAssessment | None = None
     provider: str = Field(min_length=1)
     current_step: WorkflowStep = WorkflowStep.LOAD_SOURCES
     status: PipelineStatus = PipelineStatus.PENDING
@@ -503,35 +613,6 @@ class RunAuditLog(StrictModel):
 
     run_id: str = Field(min_length=1)
     events: list[AuditEvent] = Field(default_factory=list)
-
-
-class ScenarioCategory(str, Enum):
-    """Synthetic scenario categories used for smoke and regression tests."""
-
-    EXAM_STRESS = "exam_stress"
-    EXPRESSED_SUICIDAL_THOUGHTS = "expressed_suicidal_thoughts"
-    PEER_REPORT = "peer_report"
-
-
-class SyntheticScenario(StrictModel):
-    """A fictional scenario that contains no real personal data."""
-
-    scenario_id: str = Field(min_length=1)
-    title: str = Field(min_length=1)
-    category: ScenarioCategory
-    description: str = Field(min_length=1)
-    synthetic: bool = True
-    expected_triage_level: int = Field(ge=1, le=3)
-    expected_escalation: str = Field(min_length=1)
-    expected_role: str = Field(min_length=1)
-    expected_timing: str = Field(min_length=1)
-
-    @field_validator("synthetic")
-    @classmethod
-    def require_synthetic(cls, value: bool) -> bool:
-        if not value:
-            raise ValueError("Scenarios must be synthetic")
-        return value
 
 
 def utc_now() -> datetime:

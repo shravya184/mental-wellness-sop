@@ -15,35 +15,38 @@ from mental_wellness_sop.models import (
     ChapterNumber,
     CitationVerificationResult,
     EvaluationResult,
+    EmergencyEscalation,
+    ParentGuardianCommunication,
     PipelineStatus,
     RunState,
+    ScenarioRiskAssessment,
     SafetyReviewResult,
     SOPDocument,
+    citation_verification_label,
 )
 from mental_wellness_sop.orchestrator import (
     WORKFLOW_ORDER,
     ApprovalRequiredError,
     Orchestrator,
+    PipelineBlockedError,
     RunNotFoundError,
 )
 from mental_wellness_sop.providers import MockProvider, ProviderError, create_provider
-from mental_wellness_sop.scenario_registry import load_scenarios
+from mental_wellness_sop.scenario_registry import (
+    analyze_scenario,
+    validate_synthetic_scenario_text,
+)
 from mental_wellness_sop.source_registry import load_registry, registry_summary
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 REGISTRY_PATH = PROJECT_ROOT / "sources" / "registry.yaml"
 RUNS_DIR = PROJECT_ROOT / "runs"
+OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 PROMPTS_DIR = PROJECT_ROOT / "prompts"
-SCENARIOS_DIR = PROJECT_ROOT / "scenarios"
 ENV_PATH = PROJECT_ROOT / ".env"
 
 PAGES = ("Dashboard", "Scenario Selection", "Results")
-
-
-@st.cache_data(show_spinner=False)
-def _load_scenarios() -> list[Any]:
-    return load_scenarios(SCENARIOS_DIR)
 
 
 @st.cache_data(show_spinner=False)
@@ -62,7 +65,6 @@ def _orchestrator(provider_name: str) -> Orchestrator:
         registry_path=REGISTRY_PATH,
         runs_dir=RUNS_DIR,
         prompts_dir=PROMPTS_DIR,
-        scenarios_dir=SCENARIOS_DIR,
     )
 
 
@@ -212,6 +214,7 @@ def _load_run_data(
 
     artifacts: dict[str, Any] = {}
     for filename in (
+        "risk_assessment.json",
         "selected_sources.json",
         "drafts.json",
         "citation_results.json",
@@ -282,13 +285,12 @@ def _render_dashboard() -> None:
         unsafe_allow_html=True,
     )
 
-    scenarios = _load_scenarios()
     registry_counts = _load_registry_summary()
     run_ids = _list_run_ids()
 
     col1, col2, col3, col4 = st.columns(4)
     metrics = (
-        ("Synthetic scenarios", len(scenarios)),
+        ("Scenario input", "Free text"),
         ("Verified sources", registry_counts["verified"]),
         ("Unverified / blocked", registry_counts["unverified"] + registry_counts["blocked"]),
         ("Saved runs", len(run_ids)),
@@ -354,13 +356,10 @@ def _render_scenario_selection() -> None:
     st.title("Scenario Selection")
     st.markdown(
         '<p class="subtitle">'
-        "Choose a synthetic scenario, provider, and run identifier."
+        "Describe a synthetic scenario, then choose a provider and run identifier."
         "</p>",
         unsafe_allow_html=True,
     )
-
-    scenarios = _load_scenarios()
-    scenario_by_id = {scenario.scenario_id: scenario for scenario in scenarios}
 
     provider_name = st.selectbox(
         "Provider",
@@ -371,27 +370,29 @@ def _render_scenario_selection() -> None:
             else "Groq provider (environment API key)"
         ),
     )
-    scenario_id = st.selectbox(
+    scenario_text = st.text_area(
         "Synthetic scenario",
-        options=list(scenario_by_id),
-        format_func=lambda value: (
-            f"{value} - {scenario_by_id[value].title}"
-        ),
+        placeholder="Enter your synthetic scenario here...",
+        height=160,
+        key="synthetic_scenario_text",
     )
-    scenario = scenario_by_id[scenario_id]
-
-    st.markdown(
-        '<div class="card">'
-        f'<div class="card-label">Selected scenario</div>'
-        f'<h3>{scenario.title}</h3>'
-        f'<p>{scenario.description}</p>'
-        f'<p><strong>Triage level:</strong> {scenario.expected_triage_level}</p>'
-        f'<p><strong>Expected escalation:</strong> '
-        f'{scenario.expected_escalation}</p>'
-        f'<p><strong>Expected role:</strong> {scenario.expected_role}</p>'
-        f'<p><strong>Expected timing:</strong> {scenario.expected_timing}</p>'
-        "</div>",
-        unsafe_allow_html=True,
+    st.caption(
+        "Use fictional details only. Do not enter real names, student or patient "
+        "IDs, contact details, or case records."
+    )
+    if scenario_text.strip():
+        try:
+            preflight = analyze_scenario(scenario_text)
+        except ValueError as exc:
+            st.warning(str(exc))
+        else:
+            for warning in preflight.input_warnings:
+                st.warning(warning)
+            if not preflight.template_match:
+                st.warning(preflight.main_concern)
+    synthetic_only_confirmed = st.checkbox(
+        "I confirm this scenario is fictional and contains no real personal, "
+        "student, or patient information."
     )
 
     if provider_name == "groq":
@@ -408,6 +409,18 @@ def _render_scenario_selection() -> None:
     st.caption("Use letters, numbers, underscores, or hyphens.")
 
     if st.button("Generate SOP", type="primary", use_container_width=True):
+        try:
+            clean_scenario_text = validate_synthetic_scenario_text(scenario_text)
+        except ValueError as exc:
+            st.error(str(exc))
+            return
+        if not synthetic_only_confirmed:
+            st.error(
+                "Confirm that the scenario is fictional and contains no real "
+                "personal, student, or patient information."
+            )
+            return
+
         clean_run_id = run_id.strip()
         if not clean_run_id:
             st.error("Run ID is required.")
@@ -428,7 +441,8 @@ def _render_scenario_selection() -> None:
                 orchestrator = _orchestrator(provider_name)
                 state = orchestrator.run(
                     run_id=clean_run_id,
-                    scenario_id=scenario_id,
+                    scenario_text=clean_scenario_text,
+                    synthetic_confirmed=synthetic_only_confirmed,
                     provider_name=provider_name,
                 )
         except (ProviderError, ValueError, FileNotFoundError, OSError) as exc:
@@ -440,9 +454,22 @@ def _render_scenario_selection() -> None:
             _render_pipeline_state(failed_state)
             return
 
-        st.success(
-            f"Pipeline completed with status: {_enum_label(state.status)}"
-        )
+        if state.status in {PipelineStatus.BLOCKED, PipelineStatus.FAILED}:
+            try:
+                _, _, artifacts = _load_run_data(clean_run_id)
+                blockers = orchestrator.blocked_chapter_reasons(clean_run_id)
+            except (FileNotFoundError, RunNotFoundError, ValueError, OSError):
+                artifacts = {}
+                blockers = {}
+            plain_reasons = _plain_language_block_reasons(state, blockers, artifacts)
+            st.error(
+                f"**Run blocked ({_enum_label(state.status)}):**\n\n"
+                + "\n".join(f"- {item}" for item in plain_reasons)
+            )
+        else:
+            st.success(
+                f"Pipeline completed with status: {_enum_label(state.status)}"
+            )
         _render_pipeline_state(state)
 
 
@@ -494,6 +521,8 @@ def _render_safety_review(raw: dict[str, Any]) -> None:
     result = SafetyReviewResult.model_validate(raw)
     if result.release_blocked:
         st.error("Safety review is release-blocked.")
+    elif not result.findings:
+        st.success("Safety review passed: no release blockers")
     else:
         st.success("Safety review is not release-blocked.")
 
@@ -529,7 +558,11 @@ def _render_evaluation(raw: dict[str, Any]) -> None:
         }
     )
     scores = result.scores
-    st.metric("Rubric average", f"{scores.average:.2f} / 5")
+    percentage = scores.average * 20
+    st.metric(
+        "Rubric average",
+        f"{scores.average:.2f} / 5 ({percentage:g} / 100)",
+    )
     if result.is_passing:
         st.success("Evaluation is passing.")
     else:
@@ -542,6 +575,17 @@ def _render_evaluation(raw: dict[str, Any]) -> None:
         ],
         use_container_width=True,
     )
+    if result.quality_checks:
+        st.caption("Actionability checks")
+        st.dataframe(
+            [
+                {"check": check.replace("_", " "), "passed": passed}
+                for check, passed in result.quality_checks.items()
+            ],
+            use_container_width=True,
+        )
+    if result.critical_failures:
+        st.error("Critical failures: " + ", ".join(result.critical_failures))
     if result.blocking_reasons:
         st.write("Blocking reasons:")
         st.dataframe(
@@ -604,11 +648,473 @@ def _render_approval(state: RunState) -> None:
     st.info("No human approval is recorded for this run.")
 
 
+def _render_risk_assessment(raw: dict[str, Any]) -> None:
+    result = ScenarioRiskAssessment.model_validate(raw)
+    st.subheader("Scenario risk / triage assessment")
+    triage_level = (
+        f"Level {result.triage_level}"
+        if result.triage_level is not None
+        else "Unconfirmed"
+    )
+    st.metric("Preliminary triage", triage_level)
+    st.write("Main concern:", result.main_concern)
+    st.write("Urgency:", result.urgency.title())
+    st.write(
+        "Matched concerns:",
+        ", ".join(result.concern_categories) or "No matching template",
+    )
+    st.write(
+        "Requested topics:",
+        ", ".join(result.requested_topics) or "None detected",
+    )
+    st.write(result.summary)
+    if result.emergency_response_required:
+        st.error("Emergency response is required under the preflight rules.")
+    elif result.human_review_required:
+        st.warning("Human safety review is required; do not assume low risk.")
+    else:
+        st.info("Explicit negative safety details support the preliminary classification.")
+    st.caption("Rule-based preflight only; this is not a clinical diagnosis.")
+    st.dataframe(
+        [
+            {"type": "Risk indicator", "detail": item}
+            for item in result.risk_indicators
+        ]
+        + [
+            {"type": "Missing information", "detail": item}
+            for item in result.missing_information
+        ],
+        use_container_width=True,
+    )
+    for warning in result.input_warnings:
+        st.warning(warning)
+
+
+def _render_chapter_review(
+    chapter: Any,
+    state: RunState,
+    artifacts: dict[str, Any],
+    *,
+    use_expander: bool = True,
+) -> None:
+    chapter_key = str(chapter.chapter.value)
+    status = state.chapter_statuses.get(chapter_key, PipelineStatus.PENDING)
+    st.subheader(f"Chapter {chapter.chapter.value}: {chapter.title}")
+    st.markdown(
+        f'<div class="card"><div class="card-label">Chapter status</div>'
+        f'{_status_badge(status)}</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(chapter.markdown)
+
+    details_container = (
+        st.expander("Chapter review details", expanded=False)
+        if use_expander
+        else st.container(border=True)
+    )
+    with details_container:
+        if not use_expander:
+            st.markdown("**Chapter review details**")
+        st.write("Selected source IDs:", ", ".join(chapter.source_ids) or "None")
+        citation_raw = artifacts.get("citation_results.json", {}).get(chapter_key)
+        citation_result = (
+            CitationVerificationResult.model_validate(citation_raw)
+            if citation_raw
+            else None
+        )
+        claims_rows = []
+        for claim in chapter.claims:
+            citation = claim.citation
+            claims_rows.append(
+                {
+                    "claim_id": claim.claim_id,
+                    "claim_type": claim.claim_type.value,
+                    "verification": citation_verification_label(
+                        claim,
+                        citation_result,
+                    ),
+                    "claim": claim.claim_text,
+                    "source_id": citation.source_id if citation else None,
+                    "source_title": citation.source_title if citation else None,
+                    "issuer": citation.issuer if citation else None,
+                    "source_date": (
+                        citation.source_date.isoformat() if citation else None
+                    ),
+                    "provision": (
+                        citation.provision_page_paragraph if citation else None
+                    ),
+                    "url": str(citation.url) if citation else None,
+                    "supporting_excerpt": (
+                        citation.supporting_excerpt if citation else None
+                    ),
+                }
+            )
+        if claims_rows:
+            st.dataframe(claims_rows, use_container_width=True)
+        else:
+            st.caption("No claims were recorded for this chapter.")
+
+        if citation_raw:
+            _render_citation_verification(citation_raw)
+        else:
+            st.caption("No citation-verifier result is recorded.")
+
+        safety_raw = artifacts.get("safety_results.json", {}).get(chapter_key)
+        if safety_raw:
+            _render_safety_review(safety_raw)
+        else:
+            st.caption("No safety-review result is recorded.")
+
+        evaluation_raw = artifacts.get("evaluations.json", {}).get(chapter_key)
+        if evaluation_raw:
+            _render_evaluation(evaluation_raw)
+        else:
+            st.caption("No evaluation result is recorded.")
+
+        revision_raw = artifacts.get("revisions.json", {}).get(chapter_key)
+        if revision_raw and revision_raw.get("rounds"):
+            st.write("Revision history:")
+            for revision in revision_raw["rounds"]:
+                st.markdown(
+                    f"**Round {revision['round_number']}**  \n"
+                    f"Findings addressed: "
+                    f"{', '.join(revision['findings_addressed']) or 'None'}  \n"
+                    f"Remaining blockers: "
+                    f"{', '.join(revision['remaining_blockers']) or 'None'}"
+                )
+                st.markdown(revision["revised_markdown"])
+        else:
+            st.caption("No revision rounds were recorded.")
+
+
+def _render_export_options(
+    state: RunState,
+    blockers: dict[str, list[str]],
+) -> None:
+    st.subheader("Export options")
+    if not state.approval or not state.approval.approved:
+        st.info("Exports remain unavailable until human approval is recorded.")
+        return
+    if blockers:
+        st.error("Exports remain blocked until all release blockers are resolved.")
+        return
+
+    output_dir = OUTPUTS_DIR / state.run_id
+    if st.button("Prepare approved export", key=f"export-{state.run_id}"):
+        try:
+            _orchestrator("mock").export(
+                run_id=state.run_id,
+                out=output_dir,
+            )
+        except (
+            ApprovalRequiredError,
+            PipelineBlockedError,
+            RunNotFoundError,
+            ValueError,
+            OSError,
+        ) as exc:
+            st.error(f"Export failed: {exc}")
+        else:
+            st.success("Approved export is ready for download.")
+            st.rerun()
+
+    export_files = (
+        ("sop.md", "Download SOP"),
+        ("citation_table.json", "Download citation table"),
+        ("scorecard.json", "Download evaluation scorecard"),
+        ("run_audit.json", "Download run audit"),
+        ("export_manifest.json", "Download export manifest"),
+    )
+    for filename, label in export_files:
+        path = output_dir / filename
+        if path.is_file():
+            st.download_button(
+                label,
+                data=path.read_bytes(),
+                file_name=filename,
+                key=f"download-{state.run_id}-{filename}",
+            )
+
+
+def _render_scenario_workflow(
+    document: SOPDocument,
+    state: RunState,
+) -> None:
+    """Render the agent-generated workflow; do not substitute example cards."""
+    immediate = next(
+        (
+            chapter
+            for chapter in document.chapters
+            if chapter.chapter is ChapterNumber.IMMEDIATE_RESPONSE
+        ),
+        None,
+    )
+    if immediate is None:
+        st.info("Scenario workflow is unavailable for this run.")
+        return
+
+    workflow = immediate.scenario_workflow
+    if workflow is not None:
+        identified_concern = workflow.identified_concern
+        triage_level = workflow.triage_level
+        first_responder = workflow.first_responder
+        action_steps = workflow.action_steps
+        emergency = workflow.emergency_escalation
+        guardian = workflow.parent_guardian_communication
+        documentation = workflow.documentation
+        follow_up = workflow.follow_up
+    else:
+        risk = state.risk_assessment
+        triage_level = (
+            f"Level {risk.triage_level}"
+            if risk is not None and risk.triage_level in {1, 2, 3}
+            else "Unconfirmed — human review required"
+        )
+        identified_concern = (
+            ", ".join(risk.topics)
+            if risk is not None and risk.topics
+            else "Student mental-wellness concern"
+        )
+        action_steps = immediate.action_plan
+        first_responder = (
+            action_steps[0].responsible_person
+            if action_steps
+            else "[Person Receiving the Report]"
+        )
+        emergency_required = bool(
+            risk is not None and risk.emergency_response_required
+        )
+        emergency = EmergencyEscalation(
+            required=emergency_required,
+            trigger_conditions=[
+                "Imminent danger or inability to stay safe",
+                "Recent attempt or acute self-harm risk",
+                "Possible medical emergency",
+            ],
+            responsible_role="[Designated Crisis Response Lead]",
+        )
+        guardian = ParentGuardianCommunication(
+            recommendation=(
+                "No automatic guardian involvement. "
+                "Professional and safeguarding review is required."
+            ),
+            considerations=[
+                "Age and legal status",
+                "Consent and confidentiality",
+                "Safeguarding requirements",
+                "Potential additional risk",
+            ],
+        )
+        documentation = [
+            "Record date and time, reporter, factual observations and actions.",
+            "Record the risk assessment source and every escalation decision.",
+            "Restrict access to authorized personnel.",
+        ]
+        follow_up = [
+            "Name the follow-up owner and first contact.",
+            "Monitor worsening concerns and escalate immediately if required.",
+            "Record the outcome and close the case after handoff.",
+        ]
+
+    st.subheader("Scenario-Based Response Workflow")
+    st.caption(
+        "Generated from the saved scenario and pipeline agent data. "
+        "Institution-specific roles and procedures require local confirmation."
+    )
+
+    analysis_columns = st.columns(3)
+    analysis_columns[0].metric("Identified concern", identified_concern)
+    analysis_columns[1].metric("Triage / urgency", triage_level)
+    analysis_columns[2].metric("First responder", first_responder)
+
+    if action_steps:
+        for index, step in enumerate(action_steps, start=1):
+            role = getattr(step, "responsible_person", "Unspecified role")
+            inform = getattr(step, "who_to_inform", "")
+            inform_roles = getattr(step, "inform_roles", [])
+            if inform_roles:
+                inform = "; ".join(inform_roles)
+            next_role = getattr(
+                step,
+                "next_responsible_role",
+                "",
+            )
+            with st.container(border=True):
+                st.markdown(f"**Step {index} - {role}**")
+                st.write(f"**Action:** {step.action_required}")
+                precautions = getattr(step, "precautions", "")
+                if precautions:
+                    st.write(f"**Precautions:** {precautions}")
+                st.write(f"**Inform:** {inform or 'No notification recorded'}")
+                st.write(f"**Timeline:** {step.timeline}")
+                st.write(f"**Expected outcome:** {step.expected_outcome}")
+                if next_role:
+                    st.write(f"**Next responsible role:** {next_role}")
+    else:
+        st.warning("The agent did not provide any validated action steps.")
+
+    emergency_columns = st.columns(2)
+    with emergency_columns[0]:
+        st.markdown("**Emergency escalation**")
+        status = "Required" if emergency.required else "Not indicated"
+        st.write(status)
+        st.write(
+            "Trigger conditions: "
+            + (", ".join(emergency.trigger_conditions) or "None recorded")
+        )
+        st.write(f"Responsible role: {emergency.responsible_role}")
+    with emergency_columns[1]:
+        st.markdown("**Parent / guardian communication**")
+        st.write(guardian.recommendation)
+        if guardian.considerations:
+            st.write(
+                "Considerations: "
+                + ", ".join(guardian.considerations)
+            )
+
+    st.markdown("**Documentation requirements**")
+    for item in documentation:
+        st.write(f"- {item}")
+    st.markdown("**Follow-up plan**")
+    for item in follow_up:
+        st.write(f"- {item}")
+
+
+_CRITICAL_FAILURE_LABELS = {
+    "scenario_specific_instructions": (
+        "Missing instructions tailored to the scenario's topics"
+    ),
+    "correct_action_sequence": (
+        "Immediate response plan does not contain all 6 ordered steps"
+    ),
+    "first_responder_identification": (
+        "Step 1 does not clearly identify who receives the report"
+    ),
+    "immediate_actions_clear": (
+        "Step 1 is missing an immediate safety check and acknowledgement"
+    ),
+    "responsible_person_per_action": (
+        "One or more steps are missing a named responsible role or notification route"
+    ),
+    "appropriate_escalation_conditions": (
+        "Missing clear emergency escalation trigger conditions"
+    ),
+    "emergency_response_clarity": (
+        "Missing clear verified 112, never-leave-alone, or non-delay instructions"
+    ),
+    "documentation_completeness": (
+        "Documentation section is missing required incident record fields"
+    ),
+    "follow_up_completeness": (
+        "Follow-up plan is missing an owner, first contact, worsening escalation, or closure step"
+    ),
+    "source_and_citation_accuracy": (
+        "One or more claims are not backed by a verified source excerpt"
+    ),
+    "safety_and_confidentiality": (
+        "Safety or confidentiality requirements were not met"
+    ),
+}
+
+
+def _plain_language_block_reasons(
+    state: RunState,
+    blockers: dict[str, list[str]],
+    artifacts: dict[str, Any],
+) -> list[str]:
+    reasons: list[str] = []
+
+    for step_state in state.step_states:
+        if (
+            step_state.status in {PipelineStatus.BLOCKED, PipelineStatus.FAILED}
+            and step_state.error
+        ):
+            reasons.append(
+                f"{_enum_label(step_state.step)} failed: {step_state.error}"
+            )
+
+    citation_artifacts = artifacts.get("citation_results.json", {})
+    safety_artifacts = artifacts.get("safety_results.json", {})
+
+    for chapter_key, raw_reasons in sorted(
+        blockers.items(),
+        key=lambda item: int(item[0]) if item[0].isdigit() else 999,
+    ):
+        try:
+            title = CHAPTER_TITLES[ChapterNumber(int(chapter_key))]
+            chapter_label = f"Chapter {chapter_key} ({title})"
+        except (ValueError, KeyError):
+            chapter_label = f"Chapter {chapter_key}"
+
+        chapter_messages: list[str] = []
+        for raw in raw_reasons:
+            if raw.startswith("Critical action-plan failures: "):
+                codes = [
+                    item.strip()
+                    for item in raw.split(":", 1)[1].split(",")
+                    if item.strip()
+                ]
+                for code in codes:
+                    chapter_messages.append(
+                        _CRITICAL_FAILURE_LABELS.get(
+                            code,
+                            code.replace("_", " ").capitalize(),
+                        )
+                    )
+            elif raw == "Safety review blocked release":
+                findings = safety_artifacts.get(chapter_key, {}).get(
+                    "findings", []
+                )
+                blocking_msgs = [
+                    finding["message"]
+                    for finding in findings
+                    if finding.get("blocking") and finding.get("message")
+                ]
+                chapter_messages.extend(
+                    blocking_msgs or ["Safety review blocked this chapter."]
+                )
+            elif raw == "Citation verification failed":
+                citation_info = citation_artifacts.get(chapter_key, {})
+                added = False
+                if citation_info.get("uncited_text"):
+                    chapter_messages.append(
+                        "Legal or mandatory wording needs a verified source excerpt or DESIGN DECISION label."
+                    )
+                    added = True
+                if citation_info.get("unsupported_claim_ids"):
+                    chapter_messages.append(
+                        "Claims lack verified source excerpt support: "
+                        + ", ".join(citation_info["unsupported_claim_ids"])
+                    )
+                    added = True
+                if citation_info.get("duplicate_chapter_ids"):
+                    chapter_messages.append("Chapter text duplicates another chapter.")
+                    added = True
+                if not added:
+                    chapter_messages.append("Citation verification failed.")
+            elif raw == "Chapter is marked BLOCKED":
+                continue
+            else:
+                chapter_messages.append(raw)
+
+        if not chapter_messages:
+            chapter_messages.append("Required release checks did not pass.")
+
+        for message in dict.fromkeys(chapter_messages):
+            reasons.append(f"{chapter_label}: {message}")
+
+    if not reasons:
+        reasons.append(
+            f"Run stopped at {_enum_label(state.current_step)} with status {_enum_label(state.status)}."
+        )
+    return list(dict.fromkeys(reasons))
+
+
 def _render_results() -> None:
     st.title("Results")
     st.markdown(
         '<p class="subtitle">'
-        "Inspect the persisted SOP, citations, safety validation, and approval."
+        "Review the essential response plan first, then inspect technical details if needed."
         "</p>",
         unsafe_allow_html=True,
     )
@@ -641,21 +1147,6 @@ def _render_results() -> None:
         st.error(f"Could not load run: {exc}")
         return
 
-    col1, col2, col3, col4 = st.columns(4)
-    with col1:
-        st.metric("Run status", _enum_label(state.status))
-    with col2:
-        st.metric("Current step", _enum_label(state.current_step))
-    with col3:
-        st.metric("Provider", state.provider.upper())
-    with col4:
-        st.metric(
-            "Human approval",
-            "Recorded" if state.approval else "Not recorded",
-        )
-
-    _render_approval(state)
-
     try:
         blockers = _orchestrator("mock").blocked_chapter_reasons(run_id)
     except (
@@ -666,96 +1157,235 @@ def _render_results() -> None:
     ) as exc:
         st.error(f"Could not load release blockers: {exc}")
         blockers = {}
-    if blockers:
-        st.error("Release blockers are present.")
-        st.dataframe(
-            [
-                {"chapter": chapter, "reason": reason}
-                for chapter, reasons in blockers.items()
-                for reason in reasons
-            ],
-            use_container_width=True,
+
+    if state.status in {PipelineStatus.BLOCKED, PipelineStatus.FAILED} or blockers:
+        plain_reasons = _plain_language_block_reasons(state, blockers, artifacts)
+        st.error(
+            "**Run blocked — cannot be approved or exported until resolved:**\n\n"
+            + "\n".join(f"- {reason}" for reason in plain_reasons)
         )
+
+    if state.provider == "mock":
+        st.warning(
+            "DEMONSTRATION OUTPUT — generated by deterministic Mock mode; "
+            "this is not real AI-generated content."
+        )
+
+    risk_assessment = state.risk_assessment
+    risk_raw = artifacts.get("risk_assessment.json")
+    if risk_assessment is None and risk_raw:
+        risk_assessment = ScenarioRiskAssessment.model_validate(risk_raw)
+
+    immediate = (
+        next(
+            (
+                chapter
+                for chapter in document.chapters
+                if chapter.chapter is ChapterNumber.IMMEDIATE_RESPONSE
+            ),
+            None,
+        )
+        if document is not None
+        else None
+    )
+    workflow = immediate.scenario_workflow if immediate is not None else None
+
+    concern = (
+        workflow.identified_concern
+        if workflow is not None
+        else (
+            risk_assessment.main_concern
+            if risk_assessment is not None
+            else "Not recorded"
+        )
+    )
+    level_label = (
+        f"Level {risk_assessment.triage_level}"
+        if risk_assessment is not None and risk_assessment.triage_level in {1, 2, 3}
+        else (
+            workflow.triage_level
+            if workflow is not None
+            else "Unconfirmed — human review required"
+        )
+    )
+    urgency_label = (
+        risk_assessment.urgency.title()
+        if risk_assessment is not None
+        else "Uncertain"
+    )
+
+    concern_col, urgency_col = st.columns([1.4, 1])
+    with concern_col:
+        st.metric("Concern", concern)
+    with urgency_col:
+        st.metric("Urgency / Level", f"{urgency_label} — {level_label}")
+
+    emergency_required = bool(
+        (
+            risk_assessment is not None
+            and (
+                risk_assessment.emergency_response_required
+                or risk_assessment.triage_level == 3
+            )
+        )
+        or (workflow is not None and workflow.emergency_escalation.required)
+    )
+    if emergency_required:
+        handoff_role = (
+            workflow.emergency_escalation.responsible_role
+            if workflow is not None
+            else "[Designated Crisis Response Lead]"
+        )
+        st.error(
+            "**Emergency route (112) required now**\n\n"
+            "- Call verified **112** immediately; do not wait for routine approval.\n"
+            "- **Never leave the student alone** while help is arranged.\n"
+            f"- Responsible role for responder handoff: {handoff_role}"
+        )
+
+    st.subheader("Response steps")
+    action_steps = (
+        workflow.action_steps
+        if workflow is not None
+        else (immediate.action_plan if immediate is not None else [])
+    )
+    if action_steps:
+        steps_rows = []
+        for step in action_steps:
+            inform_roles = getattr(step, "inform_roles", [])
+            inform = (
+                "; ".join(inform_roles)
+                if inform_roles
+                else getattr(step, "who_to_inform", "")
+            )
+            steps_rows.append(
+                {
+                    "Step": step.step,
+                    "Who": getattr(step, "responsible_person", "Unspecified role"),
+                    "What to do": step.action_required,
+                    "When": step.timeline,
+                    "Who to inform": inform or "No notification recorded",
+                }
+            )
+        st.dataframe(steps_rows, use_container_width=True, hide_index=True)
     else:
-        st.success("No chapter release blockers are recorded.")
+        st.warning("No validated action steps are recorded for this run.")
 
-    if document is None:
-        st.warning("This run does not have a saved document.")
-        _render_pipeline_state(state)
-        return
+    st.subheader("Follow-up")
+    follow_up_items = (
+        workflow.follow_up
+        if workflow is not None and workflow.follow_up
+        else (
+            [
+                "Name one follow-up coordinator.",
+                "Set the first contact according to the assessed urgency.",
+                "Monitor for worsening concerns and escalate immediately to 112 if required.",
+                "Record the outcome and close the case only after handoff and follow-up.",
+            ]
+            if document is not None
+            else []
+        )
+    )
+    if follow_up_items:
+        for item in follow_up_items:
+            st.write(f"- {item}")
+    else:
+        st.caption("No follow-up plan is recorded for this run.")
 
-    st.subheader("Generated SOP chapters")
-    chapter_options = [chapter.chapter for chapter in document.chapters]
-    selected_number = st.selectbox(
-        "Chapter",
-        options=chapter_options,
-        format_func=lambda number: (
-            f"Chapter {number}: {CHAPTER_TITLES[ChapterNumber(number)]}"
+    st.subheader("Run status")
+    status_columns = st.columns(4)
+    status_values = (
+        ("Run ID", state.run_id),
+        ("Run status", _enum_label(state.status)),
+        ("Current step", _enum_label(state.current_step)),
+        (
+            "Approval",
+            "Recorded" if state.approval else "Not recorded",
         ),
     )
-    chapter = next(
-        item for item in document.chapters if item.chapter == selected_number
-    )
-    chapter_key = str(chapter.chapter.value)
+    for column, (label, value) in zip(status_columns, status_values):
+        with column:
+            st.metric(label, value)
 
-    chapter_status = state.chapter_statuses.get(
-        chapter_key,
-        PipelineStatus.PENDING,
-    )
-    st.markdown(
-        f'<div class="card">'
-        f'<div class="card-label">Chapter status</div>'
-        f'{_status_badge(chapter_status)}'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-    st.markdown(chapter.markdown)
+    _render_approval(state)
+    _render_export_options(state, blockers)
 
-    st.subheader("Source citations")
-    st.write("Selected source IDs:", ", ".join(chapter.source_ids) or "None")
-    claims_rows = []
-    for claim in chapter.claims:
-        citation = claim.citation
-        claims_rows.append(
-            {
-                "claim_id": claim.claim_id,
-                "claim_type": claim.claim_type.value,
-                "verification": claim.verification_status.value,
-                "claim": claim.claim_text,
-                "source_id": citation.source_id if citation else None,
-                "source_title": citation.source_title if citation else None,
-                "issuer": citation.issuer if citation else None,
-                "source_date": (
-                    citation.source_date.isoformat() if citation else None
-                ),
-                "provision": (
-                    citation.provision_page_paragraph if citation else None
-                ),
-                "url": str(citation.url) if citation else None,
-                "supporting_excerpt": (
-                    citation.supporting_excerpt if citation else None
-                ),
-            }
+    with st.expander("Technical details", expanded=False):
+        st.text_area(
+            "Original custom scenario",
+            value=state.scenario_text or "Scenario text is unavailable for this legacy run.",
+            height=140,
+            disabled=True,
+            key=f"scenario-result-{state.run_id}",
         )
-    if claims_rows:
-        st.dataframe(claims_rows, use_container_width=True)
-    else:
-        st.caption("No claims were recorded for this chapter.")
+        _render_pipeline_state(state)
 
-    citation_raw = artifacts.get("citation_results.json", {}).get(chapter_key)
-    if citation_raw:
-        with st.expander("Citation verification", expanded=False):
-            _render_citation_verification(citation_raw)
+        if risk_assessment is not None:
+            _render_risk_assessment(risk_assessment.model_dump(mode="json"))
+        else:
+            st.warning("No risk assessment is recorded for this run.")
 
-    safety_raw = artifacts.get("safety_results.json", {}).get(chapter_key)
-    if safety_raw:
-        with st.expander("Safety validation", expanded=False):
-            _render_safety_review(safety_raw)
+        if blockers:
+            st.error("Release blockers are present.")
+            st.dataframe(
+                [
+                    {"chapter": chapter, "reason": reason}
+                    for chapter, reasons in blockers.items()
+                    for reason in reasons
+                ],
+                use_container_width=True,
+            )
+        else:
+            st.success("No chapter release blockers are recorded.")
 
-    evaluation_raw = artifacts.get("evaluations.json", {}).get(chapter_key)
-    if evaluation_raw:
-        with st.expander("Rubric evaluation", expanded=False):
-            _render_evaluation(evaluation_raw)
+        if document is None:
+            st.warning("This run does not have a saved document.")
+            return
+
+        st.subheader("Complete generated SOP — all 11 chapters")
+        if state.provider == "mock":
+            st.caption("The following content is demonstration output.")
+        for chapter in document.chapters:
+            _render_chapter_review(
+                chapter,
+                state,
+                artifacts,
+                use_expander=False,
+            )
+
+        evaluation_artifacts = artifacts.get("evaluations.json", {})
+        if evaluation_artifacts:
+            scorecard_rows = []
+            for chapter in document.chapters:
+                evaluation_raw = evaluation_artifacts.get(
+                    str(chapter.chapter.value)
+                )
+                if not evaluation_raw:
+                    continue
+                scores_raw = dict(evaluation_raw["scores"])
+                scores_raw.pop("average", None)
+                evaluation = EvaluationResult.model_validate(
+                    {**evaluation_raw, "scores": scores_raw}
+                )
+                scorecard_rows.append(
+                    {
+                        "chapter": chapter.chapter.value,
+                        "chapter_title": chapter.title,
+                        **evaluation.scores.model_dump(),
+                        "average": evaluation.scores.average,
+                        "passing": evaluation.is_passing,
+                        "blocking_reasons": ", ".join(evaluation.blocking_reasons),
+                        "quality_checks": ", ".join(
+                            f"{check}: {'passed' if passed else 'failed'}"
+                            for check, passed in evaluation.quality_checks.items()
+                        ),
+                        "critical_failures": ", ".join(
+                            evaluation.critical_failures
+                        ),
+                    }
+                )
+            st.subheader("Evaluation scorecard")
+            st.dataframe(scorecard_rows, use_container_width=True)
 
 
 def main() -> None:

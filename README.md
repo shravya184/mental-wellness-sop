@@ -51,25 +51,40 @@ never stored in the frontend.
 
 ## Run the mock pipeline
 
+Pass any fictional scenario as text. Use fictional details only; scenarios that
+include personal identifiers are rejected.
+
 ```powershell
-python -m mental_wellness_sop run --provider mock --run-id demo-1 --scenario synthetic-exam-stress
+python -m mental_wellness_sop run --provider mock --run-id demo-1 --scenario "A fictional student feels overwhelmed by upcoming examinations and has trouble sleeping." --confirm-synthetic
 ```
 
-The three synthetic scenarios are:
-
-- `synthetic-exam-stress`
-- `synthetic-suicidal-thoughts`
-- `synthetic-peer-report`
-
-The mock provider reads `fixtures/mock_drafts.json`. Its campus contact comes
+The mock provider reads `fixtures/mock_drafts.json` and adapts its chapter
+guidance and source ranking to the entered scenario. Its campus contact comes
 from `config/campus.json`. An empty value blocks release.
+
+## Scenario analysis limits
+
+The deterministic preflight recognizes exam/academic pressure, grief or
+bereavement, anxiety/panic, low mood, sleep problems, homesickness,
+bullying/ragging, harassment, abuse, substance use, self-harm talk, suicidal
+thoughts, recent attempts, threats of violence to others, medical emergencies,
+and peer reports. It records explicitly requested topics, the safety facts
+still missing, and input warnings. Text is limited to 4,000 characters.
+
+An unrecognized scenario is marked `No matching template; human review
+required`; the analyzer does not select the nearest concern. The preflight is
+rule-based and is not a diagnosis. Mock mode is deterministic demonstration
+output built on repository fixtures; it cannot safely invent procedures or
+replace a qualified human review for scenarios outside its recognized
+categories. Do not enter real names, IDs, phone numbers, email addresses, or
+other personal information.
 
 ## Groq
 
 Set `GROQ_API_KEY` and `GROQ_MODEL` in the environment or `.env`, then run:
 
 ```powershell
-python -m mental_wellness_sop run --run-id groq-example --scenario synthetic-exam-stress --provider groq
+python -m mental_wellness_sop run --run-id groq-example --scenario "A fictional student reports anxiety and sleep disruption during exam season." --confirm-synthetic --provider groq
 ```
 
 Groq runs are not automatically approved. The pipeline may stop at a source,
